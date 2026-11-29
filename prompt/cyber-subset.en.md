@@ -42,7 +42,7 @@ Syntax. Each line is Python, then the Cyber form.
 - `elif c:` becomes `else c:` (not `else if`)
 - `for x in xs:` becomes `for xs |x|:`. With the index: `for xs |i, x|:` (the index comes first)
 - `for x in ['a', 'b']:` becomes `for {'a', 'b'} |x|:`
-- `for i in range(n):` becomes `for 0..n |i|:` (end excluded). `0..=n` includes the end. `n..>0` counts down.
+- `for i in range(n):` becomes `for 0..n |i|:` (end excluded). `0..=n` includes the end. `n..>0` counts down. `range(a, b, k)` becomes `for (a..b).step_by(k) |i|:` (parentheses needed, k is 1 or more).
 - `f"{x}"` becomes `'%{x}'` interpolation. Expressions work: `'%{a + b}'`
 - `x if c else y` becomes `if (c) x else y`. The parentheses around the condition are required.
 - `a // b` becomes `a / b`. Integer division truncates toward zero. `//` is an error. Power `**` is the same.
@@ -122,6 +122,8 @@ Python name to Cyber name:
 - `s.strip()` is `s.trim()`, `s.lstrip()` is `s.trim_left()` and `s.rstrip()` is `s.trim_right()`
 - `s.find(sub)` is `s.index(sub)` and `s.rfind(sub)` is `s.last_index(sub)`. Both give `?int`. For the last part of a path write `use path` and `path.base(p)`; the folder is `path.dir(p)` and the extension `path.ext(p)`
 - `len(m)` is `m.size()`. `m.items()` is `for m |e|:`. `list(m)` is `m.keys()`
+- `max(xs)`, `min(xs)` are `xs.max()`, `xs.min()`, which give `?T` (`none` when empty): `xs.max().?`. `max(xs, key=f)` is `xs.max_by_key(f)`
+- List `==` compares the elements, as in Python: `xs == {1, 2, 3}`. `xs.copy()` is `xs.clone()`
 - `sorted(xs)` is `xs.sort()`, which changes `xs`. `sorted(xs, reverse=True)` is `xs.sort(|a, b| a > b)`. `sorted(xs, key=f)` is `xs.sort_by_key(f)`
 
 ## Sorting
@@ -148,7 +150,7 @@ This host loads the json, toon, regex, peg, time, path and test modules (`use js
 
 ## Errors and Option (instead of exceptions)
 
-- A value that may be absent has type `?T`. To unwrap: `if x |v|:`, `x ?else default`, `x.?` (panics when absent).
+- A value that may be absent has type `?T`. To unwrap: `if x |v|:`, `x ?else default`, `x.?` (panics when absent). `x?.name` and `x?.m()` give a `?T` that is `none` when `x` is absent (`x?.m() ?else default`).
 - `?else` and `!else` take the whole rest of the expression as the default. Put them in parentheses inside a larger expression: `(h() ?else '') == 'server'`, `(f() !else 0) + 1`.
 - An operation that may fail returns `!T`. A failure is `return error.Name`. The caller uses `f()!` (pass the failure to the caller; the enclosing function must return `!U`), `f() !else default`, or a `f() !else |e|:` block (the block must end with `return` or `panic`).
 - `s.index(x)` gives `?int`. Test it with `if s.index(x) |i|:` (found at `i`) and `else:`, or with `if idx == none:`. `not idx`, `idx >= 0` and `idx!` are errors.

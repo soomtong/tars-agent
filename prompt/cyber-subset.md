@@ -42,7 +42,7 @@ Cyber는 지금도 기능이 계속 추가되고 있다. 이 문서는 한 빌�
 - `elif c:`는 `else c:` (`else if`가 아니다)
 - `for x in xs:`는 `for xs |x|:`. 인덱스까지: `for xs |i, x|:` (인덱스가 앞)
 - `for x in ['a', 'b']:`는 `for {'a', 'b'} |x|:`
-- `for i in range(n):`는 `for 0..n |i|:` (끝 제외). `0..=n`은 끝 포함, `n..>0`은 거꾸로 센다.
+- `for i in range(n):`는 `for 0..n |i|:` (끝 제외). `0..=n`은 끝 포함, `n..>0`은 거꾸로 센다. `range(a, b, k)`는 `for (a..b).step_by(k) |i|:` (괄호 필요, k는 1 이상).
 - `f"{x}"`는 `'%{x}'` 보간. 식도 된다: `'%{a + b}'`
 - `x if c else y`는 `if (c) x else y`. 조건의 괄호가 필수다.
 - `a // b`는 `a / b`. 정수 나눗셈은 0 쪽으로 버린다. `//`는 오류다. 거듭제곱 `**`는 같다.
@@ -122,6 +122,8 @@ Python 이름과 Cyber 이름:
 - `s.strip()`은 `s.trim()`, `s.lstrip()`은 `s.trim_left()`, `s.rstrip()`은 `s.trim_right()`
 - `s.find(sub)`는 `s.index(sub)`, `s.rfind(sub)`는 `s.last_index(sub)`. 둘 다 `?int`다. 경로의 마지막 부분은 `use path` 뒤 `path.base(p)`, 폴더는 `path.dir(p)`, 확장자는 `path.ext(p)`
 - `len(m)`은 `m.size()`. `m.items()`는 `for m |e|:`. `list(m)`은 `m.keys()`
+- `max(xs)`, `min(xs)`는 `xs.max()`, `xs.min()`이고 `?T`다(비었으면 `none`): `xs.max().?`. `max(xs, key=f)`는 `xs.max_by_key(f)`
+- 목록의 `==`는 Python처럼 원소를 비교한다: `xs == {1, 2, 3}`. `xs.copy()`는 `xs.clone()`
 - `sorted(xs)`는 `xs.sort()`이고 `xs`를 바꾼다. `sorted(xs, reverse=True)`는 `xs.sort(|a, b| a > b)`. `sorted(xs, key=f)`는 `xs.sort_by_key(f)`
 
 ## 정렬
@@ -148,7 +150,7 @@ names.sort(|a, b| counts[a] > counts[b] or (counts[a] == counts[b] and a < b))
 
 ## 오류와 Option (예외 대신)
 
-- 없을 수 있는 값은 `?T`. 꺼내기: `if x |v|:`, `x ?else 기본값`, `x.?`(없으면 panic).
+- 없을 수 있는 값은 `?T`. 꺼내기: `if x |v|:`, `x ?else 기본값`, `x.?`(없으면 panic). `x?.name`, `x?.m()`은 `x`가 없으면 `none`인 `?T`다(`x?.m() ?else 기본값`).
 - `?else`와 `!else`는 식의 나머지 전부를 기본값으로 받는다. 큰 식 안에서는 괄호로 감싼다: `(h() ?else '') == 'server'`, `(f() !else 0) + 1`.
 - 실패할 수 있는 연산은 `!T`를 돌려준다. 실패는 `return error.Name`. 호출 쪽은 `f()!`(실패를 위로 넘김, 감싼 함수가 `!U`를 돌려줘야 한다), `f() !else 기본값`, `f() !else |e|:` 블록(블록은 `return`이나 `panic`으로 끝나야 한다).
 - `s.index(x)`는 `?int`다. `if s.index(x) |i|:`(`i` 자리에 있다)와 `else:`, 또는 `if idx == none:`으로 확인한다. `not idx`, `idx >= 0`, `idx!`는 오류다.
