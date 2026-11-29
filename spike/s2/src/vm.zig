@@ -129,7 +129,7 @@ fn loader(vm: ?*c.CLVM, mod: ?*c.CLSym, uri: c.CLBytes, res: [*c]c.CLLoaderResul
 }
 
 /// 싣는 표준 모듈 (ADR 0026). 로더는 스크립트의 use와 모듈 안의 use를 구별하지 못하므로
-/// 의존 모듈도 넣는다: meta(core, json, math가 쓴다), c(math가 쓴다. deny_raw_ptrs와 ffi=false로 무력하다).
+/// 의존 모듈도 넣는다: meta(core, json, math가 쓴다), c(math가 쓴다. deny_raw_ptrs, deny_ffi, ffi=false로 무력하다).
 /// test는 순수 Cyber 검사 함수라 연다(ADR 0028). 그 밖(io, cy)은 싣지 않는다. os, libc, cli는 라이브러리의 기본 로더에 없다.
 fn isAllowedStd(name: []const u8) bool {
     for ([_][]const u8{ "core", "meta", "c", "math", "json", "toon", "regex", "peg", "time", "path", "test" }) |m| {
@@ -143,6 +143,7 @@ fn config() c.CLEvalConfig {
     var cfg = std.mem.zeroes(c.CLEvalConfig);
     cfg.persist_main = true;
     cfg.deny_raw_ptrs = true;
+    cfg.deny_ffi = true; // 스크립트의 #[extern], use c, cy.eval을 막는다 (cyber 0.5.0)
     cfg.deny_spawn = true; // 능력은 eval 스레드에서만 불린다
     return cfg;
 }
@@ -150,7 +151,7 @@ fn config() c.CLEvalConfig {
 pub fn init(gpa: std.mem.Allocator, io: std.Io) void {
     g_gpa = gpa;
     g_io = io;
-    g_vm = c.cl_vm_init();
+    g_vm = c.cl_vm_init() orelse @panic("cl_vm_init: out of memory"); // 0.5.0부터 할당 실패는 NULL
     c.cl_vm_set_loader(g_vm, loader);
     c.cl_vm_set_printer(g_vm, printer);
     c.cl_vm_set_stack_limit(g_vm, 8 << 20);

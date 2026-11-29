@@ -212,7 +212,7 @@ fn isAllowedApi(name: []const u8) bool {
 }
 
 /// 싣는 표준 모듈 (ADR 0026). 로더는 스크립트의 use와 모듈 안의 use를 구별하지 못하므로
-/// 의존 모듈도 넣는다: meta(core, json, math가 쓴다), c(math가 쓴다. deny_raw_ptrs와 ffi=false로 무력하다).
+/// 의존 모듈도 넣는다: meta(core, json, math가 쓴다), c(math가 쓴다. deny_raw_ptrs, deny_ffi, ffi=false로 무력하다).
 /// test는 순수 Cyber 검사 함수라 연다(ADR 0028). 그 밖(io, cy)은 싣지 않는다. os, libc, cli는 라이브러리의 기본 로더에 없다.
 fn isAllowedStd(name: []const u8) bool {
     for ([_][]const u8{ "core", "meta", "c", "math", "json", "toon", "regex", "peg", "time", "path", "test" }) |m| {
@@ -239,6 +239,7 @@ fn evalConfig() c.CLEvalConfig {
     var cfg = std.mem.zeroes(c.CLEvalConfig);
     cfg.persist_main = true;
     cfg.deny_raw_ptrs = true;
+    cfg.deny_ffi = true; // 스크립트의 #[extern], use c, cy.eval을 막는다 (cyber 0.5.0)
     cfg.deny_spawn = g_deny_spawn;
     return cfg;
 }
@@ -308,7 +309,8 @@ fn firstLine(s: []const u8) []const u8 {
 }
 
 fn newVm() ?*c.CLVM {
-    const vm = c.cl_vm_init();
+    // 0.5.0부터 할당 실패는 abort가 아니라 NULL이다.
+    const vm = c.cl_vm_init() orelse @panic("cl_vm_init: out of memory");
     c.cl_vm_set_loader(vm, loader);
     c.cl_vm_set_printer(vm, printer);
     return vm;
@@ -695,6 +697,14 @@ pub fn main(init: std.process.Init) !void {
         th.join();
         check("5b. 벽시계(wall-clock): 타이머 스레드의 cl_vm_interrupt", r2.code == c.CL_ERROR_INTERRUPT, "code={s} {d}ms 뒤 (타이머 200ms)", .{ codeName(r2.code), nowMs() - t0 });
 
+        // 세션이 싣는 time에 0.5.0부터 time.sleep이 있다. fuel을 쓰지 않고 잠들므로 벽시계가 멈춰야 한다.
+        const th2 = try std.Thread.spawn(.{}, timerThread, .{ vm, 200 });
+        t0 = nowMs();
+        const r2s = run(vm, "use time\ntime.sleep(time.seconds(60))\n", .{});
+        th2.join();
+        const dt2 = nowMs() - t0;
+        check("5b2. time.sleep(60초)도 벽시계 interrupt에 멈춘다", r2s.code == c.CL_ERROR_INTERRUPT and dt2 < 2000, "code={s} {d}ms 뒤 (타이머 200ms) | {s}", .{ codeName(r2s.code), dt2, if (r2s.code != c.CL_ERROR_INTERRUPT) firstLine(errorSummary(vm)) else "" });
+
         c.cl_vm_set_stack_limit(vm, 1 << 20);
         const r3 = run(vm, "fn rec(n int) -> int:\n    return rec(n + 1) + 1\nprint(rec(0))\n", .{});
         check("5c. 스택 상한: 폭주 재귀가 PANIC(Stack overflow)", r3.code == c.CL_ERROR_PANIC and std.mem.indexOf(u8, errorSummary(vm), "Stack overflow") != null, "code={s} | {s}", .{ codeName(r3.code), firstLine(errorSummary(vm)) });
@@ -757,7 +767,7 @@ pub fn main(init: std.process.Init) !void {
         const r2 = run(vm, "counts := Map[str, int]{}\ncounts['a'] = 1\nprint(counts['a'])\n", .{});
         check("6f. 검증 실패 뒤 같은 VM의 다음 검증과 실행", v1 == c.CL_ERROR_COMPILE and v2 == c.CL_SUCCESS and r2.code == c.CL_SUCCESS and std.mem.eql(u8, g_out.items, "1\n"), "첫 검증={s} ({s}) 다음 검증={s} 실행={s} 출력={s}", .{ codeName(v1), msg1, codeName(v2), codeName(r2.code), std.mem.trim(u8, g_out.items, "\n") });
 
-        const vm2 = c.cl_vm_init();
+        const vm2 = c.cl_vm_init() orelse @panic("cl_vm_init: out of memory");
         defer c.cl_vm_deinit(vm2);
         c.cl_vm_set_loader(vm2, flakyLoader);
         c.cl_vm_set_printer(vm2, printer);
@@ -789,8 +799,8 @@ pub fn main(init: std.process.Init) !void {
         const msg2 = if (r2.code != c.CL_SUCCESS) firstLine(errorSummary(vm)) else "";
         check("6i. 이스케이프 오류는 위치 있는 컴파일 오류이고 세션이 남는다", v1 == c.CL_ERROR_COMPILE and has and ce.has_loc and r1.code == c.CL_ERROR_COMPILE and !pend1 and !pend2 and r2.code == c.CL_SUCCESS and std.mem.eql(u8, g_out.items, "7\np\n"), "검증={s} line={d} col={d} reset_pending={} \\xZZ eval={s} reset_pending={} 다음 실행={s} 출력={s} | {s} | {s}", .{ codeName(v1), ce.line, ce.col, pend1, codeName(r1.code), pend2, codeName(r2.code), std.mem.trim(u8, g_out.items, "\n"), msg1, msg2 });
 
-        const r3 = run(vm, "z := 'a\\0b'\nprint(z.len())\nprint(z[1])\n", .{});
-        check("6j. '\\0'은 NUL(0x00)이다", r3.code == c.CL_SUCCESS and std.mem.eql(u8, g_out.items, "3\n0x0\n"), "code={s} 출력={s}", .{ codeName(r3.code), std.mem.trim(u8, g_out.items, "\n") });
+        const r3 = run(vm, "z := 'a\\0b'\nprint(z.len())\nprint(z[1].fmt(.dec))\n", .{}); // 0.5.0부터 print(byte)는 글자를 찍는다
+        check("6j. '\\0'은 NUL(0x00)이다", r3.code == c.CL_SUCCESS and std.mem.eql(u8, g_out.items, "3\n0\n"), "code={s} 출력={s}", .{ codeName(r3.code), std.mem.trim(u8, g_out.items, "\n") });
 
         // panic: reset이 아니다. main 지역은 모두 버려지고 함수와 use는 남는다 (cyber 문서의 세션 절)
         _ = run(vm, "fn helper() -> int:\n    return 11\n", .{});
@@ -819,7 +829,7 @@ pub fn main(init: std.process.Init) !void {
         defer got.deinit(g_gpa);
         var all = true;
         for (order_forms) |f| {
-            const vm = c.cl_vm_init();
+            const vm = c.cl_vm_init() orelse @panic("cl_vm_init: out of memory");
             defer c.cl_vm_deinit(vm);
             c.cl_vm_set_loader(vm, orderLoader);
             c.cl_vm_set_printer(vm, printer);
@@ -971,6 +981,13 @@ pub fn main(init: std.process.Init) !void {
         const mx = firstLine(errorSummary(vm_x));
         const rx2 = run(vm_x, "print(2)\n", .{});
         check("7h. c 없이 #[extern]: 검증과 eval이 컴파일 오류, 세션은 이어진다", vx == c.CL_ERROR_COMPILE and rx.code == c.CL_ERROR_COMPILE and rx2.code == c.CL_SUCCESS, "검증={s} eval={s} 다음={s} | {s}", .{ codeName(vx), codeName(rx.code), codeName(rx2.code), mx });
+        // c가 실린 VM(use math)에서 extern 선언과 use c. 0.4.22까지는 use c 없이 호스트 심볼을 부를 수 있었다 (cyber 0.5.0의 deny_ffi).
+        const rf1 = run(vm_x, "use math\n#[extern] fn getpid() -> i32\nprint(getpid())\n", .{});
+        const mf1 = firstLine(errorSummary(vm_x));
+        const rf2 = run(vm_x, "use c\nprint(1)\n", .{});
+        const mf2 = firstLine(errorSummary(vm_x));
+        const rf3 = run(vm_x, "use math\nprint(math.sqrt(9.0))\n", .{});
+        check("7h2. deny_ffi: c가 실려도 #[extern]과 use c는 컴파일 오류, math는 된다", rf1.code == c.CL_ERROR_COMPILE and rf2.code == c.CL_ERROR_COMPILE and rf3.code == c.CL_SUCCESS and std.mem.eql(u8, g_out.items, "3.0\n"), "extern={s} use c={s} math={s} | {s} | {s}", .{ codeName(rf1.code), codeName(rf2.code), codeName(rf3.code), mf1, mf2 });
         // 앞에 성공한 eval이 있는 세션에서 특수화가 실패한 뒤(`[]Array[int]`). 0.4.16, 0.4.17은 다음 검증이 세그폴트였다 (0.4.18에서 고침).
         const vm_n = newVm();
         defer c.cl_vm_deinit(vm_n);

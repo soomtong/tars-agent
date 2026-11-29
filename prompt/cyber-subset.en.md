@@ -2,7 +2,7 @@
 
 Cyber has a syntax structure very close to Python. Blocks are made by indentation, statements end at a newline, and you use `for`, `while`, `if`, `fn`, `use` and `print` with almost the same feel. But Cyber is statically typed, has value ownership, and has no exceptions. These parts differ, so consult this document when you compose code. Do not guess an unfamiliar construct from Python; check the lists below first.
 
-The reference version is Cyber 0.4.22 of soomtong/cyber (`cyber version` prints a line starting with `Cyber 0.4.22`). Older Cyber syntax in your training data (`my`, `dyn`, `func`, `throw`, `catch`, `'$(x)'`, `#[generator] fn f()`, the symbol literal `@name`) is wrong. Write `generator fn f()` and `symbol.name`.
+The reference version is Cyber 0.5.0 of soomtong/cyber (`cyber version` prints a line starting with `Cyber 0.5.0`). Older Cyber syntax in your training data (`my`, `dyn`, `func`, `throw`, `catch`, `'$(x)'`, `#[generator] fn f()`, the symbol literal `@name`) is wrong. Write `generator fn f()` and `symbol.name`.
 
 Cyber is still gaining features. This document matches one build and can fall behind a newer one. Before you use or edit this document, check the following.
 
@@ -57,6 +57,7 @@ Syntax. Each line is Python, then the Cyber form.
 - `[1, 2, 3]` becomes `{1, 2, 3}`. The list takes the type of its first element (`[]int`), and every other element must have that type. An empty list needs the type: `[]int{}`. You can always write the type: `[]str{'a', 'b'}`.
 - `{"a": 1, "b": 2}` becomes `Map[str, int]{a=1, b=2}`. A bare name is a string key. Put an expression key in parentheses: `Map[str, int]{(k)=1}`. An empty Map is `Map[str, int]{}`.
 - `(1, 2)` tuple becomes `type Pt(x, y float)` for a named tuple, or a struct
+- `a, b = b, a + b` and `a, b := 0, 1` work as in Python: every value on the right is computed before any assignment. A function still returns one value; return a struct for more.
 - `None` becomes `none`. Only inside a `?T` type.
 - `assert` becomes `use test`, then `test.eq(expected, actual)`
 - `if __name__ ...`: top-level statements are the program. Or declare `fn main()` (mixing the two is an error).
@@ -73,13 +74,13 @@ Semantics:
 - `return` is not allowed at top level.
 - A list literal without a type takes the type of its first element, and the other elements must have that type: `{1, 'a'}` and `{1.5, 2}` are errors. Write the type: `[]float{1.5, 2}`.
 - A one-character string `'s'` becomes a code point (115) where an integer is expected, without an error: `[]int{1, 'a'}` is `{1, 97}`. If you doubt a variable's type, check it with `var n int = ...`.
-- String indexing and `len()` count bytes. Use `s.count()` for the number of characters.
+- String indexing and `len()` count bytes. Use `s.count()` for the number of characters, and `for s.runes() |r|:` to visit each character as a code point (`r32`). `s[i]` is a `byte`: `print(s[i])` shows the character and `int(s[i])` the number.
 - A backslash in a string must be one of `\n`, `\t`, `\r`, `\0`, `\\`, `\'`, `\"` or `\xHH`. Any other (`\|`, `\d`, `\.` in a grep or regex pattern) is a compile error. Write the backslash twice: `'a\\|b'`.
 - Map iteration follows hash order, not insertion order. If you need an order, copy the keys or entries into a list and sort it.
 - A negative index `xs[-1]` panics. Use `xs.last()` or `xs[xs.len() - 1]` for the last element.
 - A slice can omit its start or end: `s[..3]`, `s[2..]`. `s[1..3]` excludes the end and `s[1..=3]` includes it. Negative bounds are not allowed. Python's `s[:-1]` is `s[..s.len() - 1]` (`s[..-1]` panics).
 - `xs[5]` out of range panics, and `m[k]` on a missing key panics. `m.get(k)` returns `?V`.
-- Integer overflow wraps around. Division by zero panics.
+- Integer overflow panics (`Integer overflow.`), and so does division by zero. Where wrapping is meant, as in a hash, write `h.wrapping_mul(31)` or `h.wrapping_add(c)`. `a.checked_add(b)` gives `?int`, `none` on overflow.
 - A number can contain the digit separator `_`: `1_000_000`, `0xff_ff`.
 - `fiber`, `suspend` and `scope` are reserved words. Do not use them as variable or function names. Do not use fibers or `scope` blocks: call capabilities one at a time, in sequence.
 
@@ -167,7 +168,7 @@ This host loads the json, toon, regex, peg, time, path and test modules (`use js
   The same holds for a method that changes the list in place: `out.*.append('x')`, `out.*.remove(0)`.
 - To let a function modify an argument, declare `fn inc(p &int)` and call `inc(&a)`.
 - `Array[T]` cannot be copied. Inside a function, passing or assigning a variable moves it (`total(a)`, `b := a`), and using it after that is an error that names the move, until you assign it again (`a = step(a)`, in a loop too). A top-level variable of your script does not move by itself, because later runs read it: write `move a`, and later runs can not use `a`. For an ordinary list use `[]T`.
-- A closure can only capture variables of type `^T` or `&T`. In simple code use a plain function or a loop instead of a closure.
+- A closure keeps a copy of each local it uses, taken when the closure is made, so later changes outside are not seen. Assigning to such a variable inside the closure is an error. To share a variable with a closure, declare it `^T`. A `Map` can not be copied: declare it `^Map[K, V]`.
 - Top-level variables persist between runs, but a top-level borrow (`c := &x`) cannot. Borrow inside a function, or use `^T`.
 
 ## Examples

@@ -1,10 +1,16 @@
-# HANDOFF: cyber 0.4.22로 옮김 (2026-11-26)
+# HANDOFF: cyber 0.5.0으로 옮김 (2026-11-29)
 
 ## 목표
 
 tars-linux용 내장 AI 코딩 에이전트 tars-agent. 본보기는 Claude Code이고, 다른 점은 모델이 JSON 도구 호출 대신 Cyber 스크립트를 써서 실행하는 CodeAct 방식이라는 것이다. 호스트는 Zig 0.17.1, 런타임은 libcyber(soomtong/cyber) 정적 링크. 본체 코드는 아직 없다. 버릴 스파이크 코드가 spike/에 있다.
 
-이번 세션(2026-11-26, cyber 저장소 쪽 세션이 대신 함): cyber 0.4.22로 옮김.
+이번 세션(2026-11-29, cyber 저장소 쪽 세션이 대신 함, 사용자: 0.5.0 릴리스 뒤 "tars-agent를 0.5.0에 맞춤"): cyber 0.5.0으로 옮김.
+- 두 스파이크의 의존을 태그 `0.5.0`(`8d6a6e8e`)으로 올렸다. 로더 설정에 `deny_ffi`, `cl_vm_init`의 `NULL` 확인을 넣었다. s1 51개 통과(새 검사 7h2 `deny_ffi`, 5b2 `time.sleep`의 벽시계 중단, 6j는 `print(byte)`가 글자를 찍게 돼 `fmt(.dec)`로 고침), s2 빌드, x86_64 교차 빌드(s1, s2).
+- 설치된 `/usr/local/bin/cyber`는 0.5.0이 아닐 수 있다. CLI 확인은 `install.sh 0.5.0`으로 cyber 저장소 세션의 scratchpad에 설치한 것(`Cyber 0.5.0 build-38-8d6a6e8`)으로 했다.
+- 안내 두 판과 agent-guide.md의 코드 블록 34개가 CLI와 세션에서 통과한다. 안내 두 판에 0.5.0의 깨지는 변경을 반영했다: 정수 넘침 panic과 `wrapping_*`, 클로저의 복사 캡처, 다중 대입, `s.runes()`와 `print(s[i])`. 새 꼴은 탐침으로 CLI와 세션에서 확인했다. TODO의 0.4.22 뒤 변경 항목을 닫았다.
+- libcyber.a arm64 3,178,984바이트, x86_64 3,756,138바이트. 구조체 크기와 공개 `cl_` 함수 수는 그대로. CodeAct 비교는 다시 돌리지 않았다(최신 회차 0.4.18). 0.5.0의 클로저 · 정수 넘침 변화가 모델 출력에 닿는지는 다음 회차에서 본다.
+
+앞선 세션(2026-11-26, cyber 저장소 쪽 세션이 대신 함): cyber 0.4.22로 옮김.
 - 두 스파이크의 의존을 태그 `0.4.22`(`6767c2d8`)로 올렸다. s1 49개 통과(7a2의 기대 출력만 `4.0`으로 고침, 0.4.19의 float 출력), s2 빌드, x86_64 교차 빌드(s1, s2).
 - 설치된 `/usr/local/bin/cyber`는 0.4.21이다. CLI 확인은 `install.sh 0.4.22`로 cyber 저장소 세션의 scratchpad에 설치한 것으로 했다. 사용자가 0.4.22를 설치하면 같다.
 - 안내 두 판과 agent-guide.md의 코드 블록 34개가 CLI와 세션에서 통과한다. 안내는 기준 버전 줄만 고쳤다(새 문구는 모두 고치는 법을 말한다). TODO의 0.4.18 뒤 변경 항목을 닫았다.
@@ -195,7 +201,7 @@ tars-linux용 내장 AI 코딩 에이전트 tars-agent. 본보기는 Claude Code
 - `docs/spec/08-cyber-implementation.md` — 기준 빌드의 사실
 - `spike/s1/build.zig.zon`, `spike/s2/build.zig.zon` — cyber 의존(가장 새 빌드의 태그, ADR 0023)
 - `spike/s2/out/0.4.12/`, `0.4.15/`, `0.4.16/`, `0.4.18/` — 비교 회차 원자료
-- `spike/s1/src/main.zig` — 검사 49개, `replay`, `spawn`. `spike/s2/src/vm.zig` — 검증, 실행, 승인, reset 알림
+- `spike/s1/src/main.zig` — 검사 51개, `replay`, `spawn`. `spike/s2/src/vm.zig` — 검증, 실행, 승인, reset 알림
 
 ## 다음 에이전트에게
 
