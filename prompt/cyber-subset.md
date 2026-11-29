@@ -66,7 +66,7 @@ Cyber는 지금도 기능이 계속 추가되고 있다. 이 문서는 한 빌�
 의미:
 
 - 정적 타입이다. 타입 오류는 한 줄도 실행되기 전에 CompileError로 나온다. 변수의 타입은 바뀌지 않는다.
-- truthiness가 없다. `if x:`의 x는 bool이어야 한다. `if xs.len() > 0:`처럼 쓴다. 비트 연산은 `&&`, `||`, `~`. 논리는 `and`, `or`, `not`.
+- truthiness가 없다. `if x:`의 x는 bool이어야 한다. `if xs.len() > 0:`처럼 쓴다. 비트 연산은 `&&`, `||`, `~`. 논리는 `and`, `or`, `not`. 시프트 `<<`, `>>`는 Python처럼 `+`, `-`보다 낮지만(`1 << n - 1`은 `1 << (n - 1)`) `&&`, `||`, `~`는 산술보다 높다. 시프트와 섞으면 괄호를 쓴다: `x && (1 << n)`.
 - 정수와 실수는 별개다. `int + float`는 오류이고 오른쪽 피연산자가 왼쪽 타입에 맞춰진다. `float(i) + f`처럼 명시 변환한다. 실수는 항상 소수점과 함께 찍힌다. 정수 값의 실수는 `5.0`으로 찍힌다 (cyber 0.4.18 이하는 `5`).
 - 함수는 바깥 스코프의 지역 변수를 읽지 못한다. 매개변수로 넘기거나 `global g int = 0`으로 전역을 선언한다.
 - 값을 돌려주는 호출을 문장으로 쓰면 오류다. 버리려면 `_ = f()`.
@@ -122,11 +122,11 @@ Python 이름과 Cyber 이름:
 - `s.strip()`은 `s.trim()`, `s.lstrip()`은 `s.trim_left()`, `s.rstrip()`은 `s.trim_right()`
 - `s.find(sub)`는 `s.index(sub)`, `s.rfind(sub)`는 `s.last_index(sub)`. 둘 다 `?int`다. 경로의 마지막 부분은 `use path` 뒤 `path.base(p)`, 폴더는 `path.dir(p)`, 확장자는 `path.ext(p)`
 - `len(m)`은 `m.size()`. `m.items()`는 `for m |e|:`. `list(m)`은 `m.keys()`
-- `sorted(xs)`는 `xs.sort()`이고 `xs`를 바꾼다. `sorted(xs, reverse=True)`는 `xs.sort(|a, b| a > b)`
+- `sorted(xs)`는 `xs.sort()`이고 `xs`를 바꾼다. `sorted(xs, reverse=True)`는 `xs.sort(|a, b| a > b)`. `sorted(xs, key=f)`는 `xs.sort_by_key(f)`
 
 ## 정렬
 
-`xs.sort()`는 오름차순이다. 다른 순서는 함수를 준다: 내림차순 `|a, b| a > b`, 필드로 `|a, b| a.n > b.n`.
+`xs.sort()`는 오름차순이다. 다른 순서는 함수를 준다: 내림차순 `|a, b| a > b`, 필드로 `|a, b| a.n > b.n`. 키 하나로 정렬할 때는 `xs.sort_by_key(|c| c.n)`(오름차순, 같은 키는 순서 유지)이고 내림차순은 `|c| -c.n`이다.
 
 Map의 값으로 정렬하려면 함수가 Map에 닿아야 한다. 람다는 `^`(힙 참조)로 선언한 바깥 변수만 쓸 수 있다. Map을 처음부터 `^`로 선언하고 보통 Map처럼 쓴다:
 

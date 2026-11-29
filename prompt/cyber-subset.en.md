@@ -66,7 +66,7 @@ Syntax. Each line is Python, then the Cyber form.
 Semantics:
 
 - Typing is static. A type error appears as a CompileError before a single line runs. A variable cannot change its type.
-- There is no truthiness. The `x` in `if x:` must be a bool. Write `if xs.len() > 0:`. Bitwise operators are `&&`, `||` and `~`. Logic is `and`, `or` and `not`.
+- There is no truthiness. The `x` in `if x:` must be a bool. Write `if xs.len() > 0:`. Bitwise operators are `&&`, `||` and `~`. Logic is `and`, `or` and `not`. The shifts `<<` and `>>` are below `+` and `-` as in Python (`1 << n - 1` is `1 << (n - 1)`), but `&&`, `||` and `~` are above the arithmetic operators. Use parentheses when you mix them with a shift: `x && (1 << n)`.
 - Integers and floats are separate. `int + float` is an error, and the right operand is fitted to the type of the left one. Convert explicitly: `float(i) + f`. A float always prints with a decimal point: a float with an integer value prints as `5.0` (cyber 0.4.18 and older print `5`).
 - A function cannot read a local variable of the outer scope. Pass it as a parameter, or declare a global with `global g int = 0`.
 - Using a call that returns a value as a statement is an error. To discard the value, write `_ = f()`.
@@ -122,11 +122,11 @@ Python name to Cyber name:
 - `s.strip()` is `s.trim()`, `s.lstrip()` is `s.trim_left()` and `s.rstrip()` is `s.trim_right()`
 - `s.find(sub)` is `s.index(sub)` and `s.rfind(sub)` is `s.last_index(sub)`. Both give `?int`. For the last part of a path write `use path` and `path.base(p)`; the folder is `path.dir(p)` and the extension `path.ext(p)`
 - `len(m)` is `m.size()`. `m.items()` is `for m |e|:`. `list(m)` is `m.keys()`
-- `sorted(xs)` is `xs.sort()`, which changes `xs`. `sorted(xs, reverse=True)` is `xs.sort(|a, b| a > b)`
+- `sorted(xs)` is `xs.sort()`, which changes `xs`. `sorted(xs, reverse=True)` is `xs.sort(|a, b| a > b)`. `sorted(xs, key=f)` is `xs.sort_by_key(f)`
 
 ## Sorting
 
-`xs.sort()` is ascending. For any other order give a function: `|a, b| a > b` for descending, `|a, b| a.n > b.n` for a field.
+`xs.sort()` is ascending. For any other order give a function: `|a, b| a > b` for descending, `|a, b| a.n > b.n` for a field. To sort by one key write `xs.sort_by_key(|c| c.n)` (ascending, equal keys keep their order), and `|c| -c.n` for descending.
 
 To sort by a value in a Map, the function must reach the Map. A lambda can use an outer variable only when it is declared with `^` (a heap reference). Declare the Map with `^` from the start, and use it as a normal Map:
 
