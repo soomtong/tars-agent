@@ -29,7 +29,7 @@ If you want a feature that this document does not list, do not assume it exists.
 - `==`, `!=`, `<`, `<=`, `>`, `>=` for numbers and strings (strings compare by bytes), `+=`, `-=`, `*=`, `/=`
 - Function calls `f(x)`, method calls `s.upper()`, indexing `xs[0]`, the idea of slicing `s[1..3]`
 - Single and double quotes are the same for strings. Strings are immutable UTF-8.
-- `[]T`, which you use like a list, shares its buffer on assignment (the same aliasing as a Python list)
+- `[]T`, which you use like a list, shares its buffer on assignment (the same aliasing as a Python list). For a copy to change on its own, `ys := xs.clone()`
 - `max(a, b)` and `min(a, b)` for two values of the same type
 
 ## Differences from Python
@@ -105,7 +105,7 @@ str (strings do not change; every method returns a new value):
 - `xs.append(x)`, `xs.insert(i, x)`, `xs.remove(i)`, `xs.clear()`, `xs.pop()` gives `?T`: each changes `xs` in place. `xs = xs.remove(0)` is a compile error
 - `xs.appended(x)`, `xs.inserted(i, x)`, `xs.removed(i)`, `xs + x`: each gives a new list and leaves `xs` as it was
 - The in-place methods also work on a global list (`global log []str = {}`, then `log.append(s)` or `log.append(log.len())` in a function)
-- `xs.sort()` sorts in place in ascending order (numbers and strings). `xs.sort(|a, b| ...)` sorts by a function that returns true when `a` goes first. Both return nothing.
+- `xs.sort()` sorts in place in ascending order (numbers and strings). `xs.sort(|a, b| ...)` sorts by a function that returns true when `a` goes first. Both are stable (equal elements keep their order) and return nothing.
 
 Map[K, V]:
 
