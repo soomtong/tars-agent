@@ -120,7 +120,7 @@ Python 이름과 Cyber 이름:
 - `xs.pop()`은 그대로 `xs.pop()`이지만 `?T`를 돌려준다: 비어 있지 않으면 `v := xs.pop().?`
 - `s.startswith(p)`, `s.endswith(p)`는 `s.starts_with(p)`, `s.ends_with(p)`
 - `s.strip()`은 `s.trim()`, `s.lstrip()`은 `s.trim_left()`, `s.rstrip()`은 `s.trim_right()`
-- `s.find(sub)`는 `s.index(sub)`, `s.rfind(sub)`는 `s.last_index(sub)`. 둘 다 `?int`다. 경로의 마지막 부분은 `p.split('/').last()`
+- `s.find(sub)`는 `s.index(sub)`, `s.rfind(sub)`는 `s.last_index(sub)`. 둘 다 `?int`다. 경로의 마지막 부분은 `use path` 뒤 `path.base(p)`, 폴더는 `path.dir(p)`, 확장자는 `path.ext(p)`
 - `len(m)`은 `m.size()`. `m.items()`는 `for m |e|:`. `list(m)`은 `m.keys()`
 - `sorted(xs)`는 `xs.sort()`이고 `xs`를 바꾼다. `sorted(xs, reverse=True)`는 `xs.sort(|a, b| a > b)`
 
@@ -171,6 +171,8 @@ names.sort(|a, b| counts[a] > counts[b] or (counts[a] == counts[b] and a < b))
 - `Array[T]`는 복사할 수 없다. 함수 안에서는 변수를 넘기거나 대입하면 옮겨지고(`total(a)`, `b := a`), 그 뒤에 쓰면 옮긴 자리를 짚는 오류다. 다시 대입하면 또 쓸 수 있다(`a = step(a)`, 반복문 안에서도). 스크립트의 최상위 변수는 다음 실행이 읽으므로 저절로 옮겨지지 않는다: `move a`로 쓰고, 그 뒤 실행에서는 `a`를 쓸 수 없다. 보통 리스트는 `[]T`를 쓴다.
 - 클로저는 쓰는 지역 변수를 만들 때 한 번 복사해 갖는다. 그 뒤 바깥에서 바꾼 값은 보이지 않고, 클로저 안에서 그 변수에 대입하면 오류다. 메서드로 바꾸면(`xs.append(v)`, `acc.add(v)`) 클로저의 복사본만 바뀐다. 클로저와 변수를 나누려면 `^T`로 선언한다. `Map`은 복사할 수 없으니 `^Map[K, V]`로 선언한다.
 - 최상위 변수는 실행 사이에 이어지지만 최상위 빌림(`c := &x`)은 이어지지 않는다. 함수 안에서 빌리거나 `^T`를 쓴다.
+- 빌림을 거쳐 멤버를 옮길 수 없다: `fn take(f &&Foo) -> str: return move f.b`는 컴파일 오류다. 값을 가진 변수에서 옮긴다. 빌림을 payload로 가진 choice(`case some &int`)는 빌림을 가진 struct처럼 `scope` 없이 반환할 수 없다.
+- 제너레이터 안에서는 지역 변수의 빌림을 `yield` 너머로 들고 갈 수 없다(`p := &x` 뒤 `yield`를 지나 `p`를 쓰면 컴파일 오류). `yield` 뒤에 다시 빌리거나 값을 `^T`로 둔다.
 
 ## 예제
 

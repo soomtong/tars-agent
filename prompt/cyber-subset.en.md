@@ -120,7 +120,7 @@ Python name to Cyber name:
 - `xs.pop()` is `xs.pop()`, but it gives `?T`: `v := xs.pop().?` when `xs` is not empty
 - `s.startswith(p)` and `s.endswith(p)` are `s.starts_with(p)` and `s.ends_with(p)`
 - `s.strip()` is `s.trim()`, `s.lstrip()` is `s.trim_left()` and `s.rstrip()` is `s.trim_right()`
-- `s.find(sub)` is `s.index(sub)` and `s.rfind(sub)` is `s.last_index(sub)`. Both give `?int`. For the last part of a path use `p.split('/').last()`
+- `s.find(sub)` is `s.index(sub)` and `s.rfind(sub)` is `s.last_index(sub)`. Both give `?int`. For the last part of a path write `use path` and `path.base(p)`; the folder is `path.dir(p)` and the extension `path.ext(p)`
 - `len(m)` is `m.size()`. `m.items()` is `for m |e|:`. `list(m)` is `m.keys()`
 - `sorted(xs)` is `xs.sort()`, which changes `xs`. `sorted(xs, reverse=True)` is `xs.sort(|a, b| a > b)`
 
@@ -171,6 +171,8 @@ This host loads the json, toon, regex, peg, time, path and test modules (`use js
 - `Array[T]` cannot be copied. Inside a function, passing or assigning a variable moves it (`total(a)`, `b := a`), and using it after that is an error that names the move, until you assign it again (`a = step(a)`, in a loop too). A top-level variable of your script does not move by itself, because later runs read it: write `move a`, and later runs can not use `a`. For an ordinary list use `[]T`.
 - A closure keeps a copy of each local it uses, taken when the closure is made, so later changes outside are not seen. Assigning to such a variable inside the closure is an error. A method that changes it (`xs.append(v)`, `acc.add(v)`) changes only the copy of the closure. To share a variable with a closure, declare it `^T`. A `Map` can not be copied: declare it `^Map[K, V]`.
 - Top-level variables persist between runs, but a top-level borrow (`c := &x`) cannot. Borrow inside a function, or use `^T`.
+- A member can not be moved through a borrow: `fn take(f &&Foo) -> str: return move f.b` is a compile error. Move it from the variable that owns the value. A choice with a borrow payload (`case some &int`) can not be returned without `scope`, like a struct that holds a borrow.
+- Inside a generator, a borrow of a local can not be carried across a `yield` (using `p` after a `yield` that follows `p := &x` is a compile error). Borrow it again after the `yield`, or keep the value in a `^T`.
 
 ## Examples
 

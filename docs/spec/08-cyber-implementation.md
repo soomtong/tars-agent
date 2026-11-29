@@ -15,10 +15,10 @@
 - 오류 문구: 흔한 실수(Python식 문법과 `elif`, 없는 메서드 이름, 같은 이름 메서드가 있는 필드 자리, 풀지 않은 `!T`, 참조의 연산자, `?else`의 우선순위, 타입 없는 목록 리터럴의 섞인 원소, `and`로 묶은 옵션 풀기, 보간 안의 보간과 백슬래시, 끝에 닿는 `!else`/`?else` 블록)에는 고치는 법이 붙는다. 예: ``Can not find the symbol `startsWith` in `str`. Did you mean `starts_with`?``. 안내 문서는 고치는 법이 붙지 않는 오류만 따로 적는다.
 - 포매터: cl_vm_format(vm, src, &out)은 cyber fmt와 같은 공백 정리를 한다. 파서만 돌고 VM 상태를 바꾸지 않는다. 결과는 OK, SYNTAX_ERROR(out은 line:col: message), INTERNAL_ERROR, NO_MEMORY.
 - 상한: cl_vm_set_fuel(검사점(checkpoint)은 역방향 점프와 호출), cl_vm_interrupt(다른 스레드에서 호출 가능), cl_vm_set_stack_limit, cl_vm_set_memory_limit, cl_vm_memory_used. 상한에 걸리면 CL_ERROR_INTERRUPT 또는 panic(Stack overflow, OutOfMemory)이고 VM은 계속 쓸 수 있다. 메모리 상한은 VM이 쥔 전체 바이트 기준이라 스크립트에 N 바이트를 주려면 cl_vm_memory_used(vm) + N으로 건다. spawn 스레드도 같은 상한을 쓴다.
-- 할당 실패: eval 중 호스트 할당자가 실패해도 프로세스는 죽지 않는다. 컴파일 중이면 CL_ERROR_COMPILE이고 다음 eval 앞에서 VM을 reset한다(persist_main의 지역 변수와 선언은 사라지고 연료(fuel), 상한, 프린터 같은 호스트 설정은 남는다). 실행 중이면 panic: OutOfMemory다. VM을 만드는 함수와 호스트가 값을 만드는 함수(cl_str_init 등)의 할당 실패는 abort다. cl_vm_init_mem(CLMemFuncs)으로 VM의 모든 메모리를 호스트의 alloc/free로 돌릴 수 있다. 컴파일러의 고정 한계(지역 256, 매개변수 255, 필드 255)는 CompileError다.
+- 할당 실패: eval 중 호스트 할당자가 실패해도 프로세스는 죽지 않는다. 컴파일 중이면 CL_ERROR_COMPILE이고 다음 eval 앞에서 VM을 reset한다(persist_main의 지역 변수와 선언은 사라지고 연료(fuel), 상한, 프린터 같은 호스트 설정은 남는다). 실행 중이면 panic: OutOfMemory다. VM을 만드는 함수(cl_vm_init, cl_vm_initx, cl_vm_init_mem)는 할당에 실패하면 NULL을 돌려주므로 호스트가 확인한다. 호스트 함수 안에서 값을 만드는 함수(cl_str_init, cl_slice_init 등)는 실패하면 빈 값을 돌려주고, 호스트 함수가 돌아오면 VM이 그 호출을 panic: OutOfMemory로 끝낸다. 실패한 값은 쓰지 않고 바로 돌아온다. cl_vm_alloc은 NULL, cl_symbol과 cl_error는 -1이다. cl_vm_init_mem(CLMemFuncs)으로 VM의 모든 메모리를 호스트의 alloc/free로 돌릴 수 있다. 컴파일러의 고정 한계(지역 256, 매개변수 255, 필드 255)는 CompileError다.
 - 능력 바인딩: #[bind] 선언과 cl_mod_add_func. 호스트 함수는 `fn (t: *CLThread) callconv(.c) CLRet` 하나의 모양이고, 매개변수는 커서처럼 선언 순서대로 읽는다(cl_thread_str, cl_thread_int). 반환 슬롯(cl_thread_ret)은 매개변수 앞이나 뒤에 받는다. 직접 호출, 함수 포인터 값, 함수 union 값, 표준 메서드가 부르는 경로 모두 같다(검사 6m. trait 호출은 cyber의 lib 테스트가 본다). 값 매개변수(str, []T, 관리 필드를 가진 구조체)는 호스트가 소유하고 cl_str_deinit, cl_slice_deinit으로 해제한다. [&]T로 선언하면 빌리기만 한다. `#[bind]` 함수에 기본값 매개변수는 쓸 수 없다(Cyber에 기본값 매개변수가 없다).
 - 출력은 cl_vm_set_printer로 가로챈다. print, eprint 콜백의 첫 인자는 CLThread*다(VM은 cl_thread_vm(t)). 결과 값은 CLEvalResult.res, res_t와 cl_value_desc. persist_main에서는 마지막 맨 표현식이 결과다. fn main() -> T의 결과는 VM이 소유하고 다음 eval, cl_vm_reset, cl_vm_deinit까지 유효하다. cl_vm_release_result(vm)가 바로 해제한다. cl_thread_rc로 누수를 세는 호스트(평가 도구)는 먼저 이것을 부른다.
-- 로더: 라이브러리의 기본 로더(cl_default_loader)는 표준 모듈 열셋을 안다. core, meta, math, cy, c, io, test, time, json, peg, regex, toon, path다(cyber src/compiler.zig의 `mods` 표, 2026-11-20 0.4.15 의존 소스에서 확인, 0.4.16~0.4.18도 같다). os, libc, cli는 CLI 전용이다. cl_vm_set_loader로 호스트 로더를 끼워 허용 목록 밖의 이름을 거부하고 나머지를 cl_default_loader에 넘긴다(아래 "M0에서 확인한 것", ADR 0026). 점 표기(`use fs`, `fs.read`)는 호스트 로더가 그 이름에 모듈 소스를 돌려주는 것으로 된다.
+- 로더: 라이브러리의 기본 로더(cl_default_loader)는 표준 모듈 열셋을 안다. core, meta, math, cy, c, io, test, time, json, peg, regex, toon, path다(cyber src/compiler.zig의 `mods` 표, 2026-11-20 0.4.15 의존 소스에서 확인, 0.4.16~0.5.0도 같다. 0.5.1부터 random이 더해져 열넷이다). os, libc, cli는 CLI 전용이다. cl_vm_set_loader로 호스트 로더를 끼워 허용 목록 밖의 이름을 거부하고 나머지를 cl_default_loader에 넘긴다(아래 "M0에서 확인한 것", ADR 0026). 점 표기(`use fs`, `fs.read`)는 호스트 로더가 그 이름에 모듈 소스를 돌려주는 것으로 된다.
 - builtin 모듈(기본 로더의 열세 모듈. 각 bind가 markBuiltinModule을 부른다)의 intrinsic(@memcpy, @bitCast, @retain 등)과 #[unsafe], #[consteval], #[reserve] 속성은 스크립트에서 쓸 수 없다. 런타임 내부를 드러내는 길이 컴파일 단계에서 닫혀 있다. 호스트 모듈과 os, libc, cli는 스크립트와 같은 규칙을 받는다. @로 시작하는 함수 이름은 정해진 hook만 선언할 수 있다.
 - fiber: 자기 스택을 가진 stackful 코루틴이고 같은 스레드의 힙을 공유한다. 전환은 VM 명령이라 C 스택이 끼지 않는다. 호스트 함수를 건너 suspend하면 panic(Cannot suspend across a host call.)이고, 루트 맥락의 suspend는 no-op이다. fiber로는 능력 함수 안에서 스크립트를 멈췄다 재개할 수 없다. 아래 CL_AWAIT가 그 수단이다.
 - 언어의 평가 규칙: 피연산자는 왼쪽에서 오른쪽으로 평가한다(인덱스 대입 a[f()] = g()와 레코드의 키, 값 사이는 예외). a.await() + b.await()에서 두 번째 요청은 첫 await 뒤에 나간다. fn main() -> !T가 돌려준 오류는 panic이고 호스트는 CL_ERROR_PANIC을 받는다.
@@ -46,7 +46,7 @@
 
 ## 없는 것
 
-- c 모듈을 끄는 옵션. math가 c를 쓰므로 끌 수 없다. deny_raw_ptrs와 -Dffi=false로 무력하게 둔다 (05).
+- c 모듈을 로더에서 빼는 길. math가 c를 쓰므로 뺄 수 없다. 대신 deny_ffi가 표준 모듈이 아닌 chunk의 `use c`와 `#[extern]`을 컴파일 오류로 막고, deny_raw_ptrs와 -Dffi=false가 포인터 함수와 extern 호출을 막는다 (05).
 
 ## M0에서 확인한 것 (기준 빌드 0.5.0, 스파이크 1과 2. 상세는 docs/spikes/2026-11-14-m0-spikes-review.md)
 
