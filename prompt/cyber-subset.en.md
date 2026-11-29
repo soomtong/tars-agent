@@ -58,6 +58,7 @@ Syntax. Each line is Python, then the Cyber form.
 - `{"a": 1, "b": 2}` becomes `Map[str, int]{a=1, b=2}`. A bare name is a string key. Put an expression key in parentheses: `Map[str, int]{(k)=1}`. An empty Map is `Map[str, int]{}`.
 - `(1, 2)` tuple becomes `type Pt(x, y float)` for a named tuple, or a struct
 - `a, b = b, a + b` and `a, b := 0, 1` work as in Python: every value on the right is computed before any assignment. A function still returns one value; return a struct for more.
+- A `const` is copied at each use. Calling a method that changes its receiver (`fn (&&T)`) on a `const`, or passing it as `&&C`, is a compile error. Copy it to a local to change it (`c := C`).
 - `None` becomes `none`. Only inside a `?T` type.
 - `assert` becomes `use test`, then `test.eq(expected, actual)`
 - `if __name__ ...`: top-level statements are the program. Or declare `fn main()` (mixing the two is an error).
@@ -168,7 +169,7 @@ This host loads the json, toon, regex, peg, time, path and test modules (`use js
   The same holds for a method that changes the list in place: `out.*.append('x')`, `out.*.remove(0)`.
 - To let a function modify an argument, declare `fn inc(p &int)` and call `inc(&a)`.
 - `Array[T]` cannot be copied. Inside a function, passing or assigning a variable moves it (`total(a)`, `b := a`), and using it after that is an error that names the move, until you assign it again (`a = step(a)`, in a loop too). A top-level variable of your script does not move by itself, because later runs read it: write `move a`, and later runs can not use `a`. For an ordinary list use `[]T`.
-- A closure keeps a copy of each local it uses, taken when the closure is made, so later changes outside are not seen. Assigning to such a variable inside the closure is an error. To share a variable with a closure, declare it `^T`. A `Map` can not be copied: declare it `^Map[K, V]`.
+- A closure keeps a copy of each local it uses, taken when the closure is made, so later changes outside are not seen. Assigning to such a variable inside the closure is an error. A method that changes it (`xs.append(v)`, `acc.add(v)`) changes only the copy of the closure. To share a variable with a closure, declare it `^T`. A `Map` can not be copied: declare it `^Map[K, V]`.
 - Top-level variables persist between runs, but a top-level borrow (`c := &x`) cannot. Borrow inside a function, or use `^T`.
 
 ## Examples
