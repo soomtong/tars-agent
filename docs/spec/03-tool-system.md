@@ -38,6 +38,7 @@ fn read(path str) -> !str:
 - 바인딩은 `Future[!T]`를 돌려주고 래퍼가 await한다. 승인이 필요 없으면 호스트 함수 안에서 바로 완료해 await가 VM을 빠져나오지 않는다. 물어야 할 때만 미완료 Future가 되고 eval이 CL_AWAIT로 돌아온다 (02 절차 4, ADR 0011, 0016).
 - 스파이크가 완료해 본 것은 `Future[!str]`(fs.read, proc.exec)과 `Future[!void]`(fs.write, 값 없이 완료)다. cyber.h의 cl_future_complete는 값을 "호스트 함수가 돌려주는 모양"으로 복사한다고 하고 int, str, []T의 모양을 적는다. 구조체(`!ExecResult`, `!Stat`, `!HttpResult`)와 `![]str`을 Future로 완료하는 것은 확인하지 않았다.
 - Future의 타입은 cl_find_type(vm, "Future[!str]")처럼 이름으로 찾는다. 호스트 선언이 그 타입을 이름 지은 뒤에만 찾히고 reset 뒤에는 무효다 (08).
+- 바인딩과 래퍼의 결과는 열린 `!T`다. cyber의 error set(`E!T`, 08)은 레이아웃이 같아 이 선언을 바꾸지 않는다. 래퍼만 닫힌 `E!T`로 바꿀 수는 없다(열린 `Future[!T]`의 await 결과는 `E!T`로 바뀌지 않는다). 닫는다면 바인딩의 `Future[E!T]`와 래퍼를 같은 집합으로 선언하고, 집합에는 본체와 승인 층이 낼 수 있는 이름(`Denied` 포함)을 모두 넣는다 (TODO).
 
 정한 것 (ADR 0031. 능력 표는 사용자가 편집한다, ADR 0012)
 

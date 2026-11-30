@@ -154,6 +154,7 @@ names.sort(|a, b| counts[a] > counts[b] or (counts[a] == counts[b] and a < b))
 - 없을 수 있는 값은 `?T`. 꺼내기: `if x |v|:`, `x ?else 기본값`, `x.?`(없으면 panic). `x?.name`, `x?.m()`은 `x`가 없으면 `none`인 `?T`다(`x?.m() ?else 기본값`).
 - `?else`와 `!else`는 식의 나머지 전부를 기본값으로 받는다. 큰 식 안에서는 괄호로 감싼다: `(h() ?else '') == 'server'`, `(f() !else 0) + 1`.
 - 실패할 수 있는 연산은 `!T`를 돌려준다. 실패는 `return error.Name`. 호출 쪽은 `f()!`(실패를 위로 넘김, 감싼 함수가 `!U`를 돌려줘야 한다), `f() !else 기본값`, `f() !else |e|:` 블록(블록은 `return`이나 `panic`으로 끝나야 한다).
+- 표준 함수의 오류는 닫힌 이름 집합이다: `int.parse`는 `InvalidCharacter`나 `Overflow`, `json.parse`는 `Syntax`나 `Unicode`, `regex.compile`은 `Syntax`나 `TooBig`. 그 오류를 다른 이름과 비교하면(`err == error.NotFound`) 컴파일 오류이고, 이름을 모두 다룬 `switch err`는 `else`가 필요 없다. 스크립트의 함수는 열린 `!T`로 쓴다. 어떤 오류든 `!`로 넘긴다. `ParseIntError!int`로 선언한 함수는 그 이름만 돌려주고 넘길 수 있다.
 - `s.index(x)`는 `?int`다. `if s.index(x) |i|:`(`i` 자리에 있다)와 `else:`, 또는 `if idx == none:`으로 확인한다. `not idx`, `idx >= 0`, `idx!`는 오류다.
 - `!`와 `!else`는 `!T` 값에만 쓴다. `?T`(예: `s.index(x)`)에는 `?else`, `.?`, `if x |v|:`를 쓴다.
 - 여러 호출을 한꺼번에 처리하려면 `try:` 블록 안에서 `!`를 쓰고 `else |e|:`에서 실패를 받는다.
