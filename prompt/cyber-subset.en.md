@@ -55,7 +55,7 @@ Syntax. Each line is Python, then the Cyber form.
 - `xs.append(1)` stays `xs.append(1)` (or `xs += 1`). It changes `xs` in place and returns nothing.
 - `x in xs` becomes `xs.contains(x)`, and for a Map `m.contains(k)`
 - `[1, 2, 3]` becomes `{1, 2, 3}`. The list takes the type of its first element (`[]int`), and every other element must have that type. An empty list needs the type: `[]int{}`. You can always write the type: `[]str{'a', 'b'}`.
-- `{"a": 1, "b": 2}` becomes `Map[str, int]{a=1, b=2}`. A bare name is a string key. Put an expression key in parentheses: `Map[str, int]{(k)=1}`. An empty Map is `Map[str, int]{}`. A tuple or struct is a key too (`Map[Pt, int]`, for a dict keyed by tuples); keys with equal fields are the same key.
+- `{"a": 1, "b": 2}` becomes `Map[str, int]{a=1, b=2}`. A bare name is a string key. Put an expression key in parentheses: `Map[str, int]{(k)=1}`. An empty Map is `Map[str, int]{}`. A tuple or struct is a key too (`Map[Pt, int]`, for a dict keyed by tuples); keys with equal fields are the same key. `a == b` compares the entries like dicts do (in any order).
 - `(1, 2)` tuple becomes `type Pt(x, y float)` for a named tuple, or a struct
 - `typing.NewType('UserId', int)` becomes `type UserId(int)`. Make one with `UserId{5}` and read it with `u.0` or `int(u)`. Mixing it with another newtype or an `int` is a compile error. A number newtype that needs operators lists exactly the ones it uses in its body: `with Ops[`+`, `<`]` (add `>` if the code writes `a > b`). A bare `with Ops` is an error; scaling by a number is a method.
 - `a, b = b, a + b` and `a, b := 0, 1` work as in Python: every value on the right is computed before any assignment. A function still returns one value; return a struct for more.
