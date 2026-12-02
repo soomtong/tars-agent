@@ -64,7 +64,7 @@
 - 검증은 세션 VM에서 바로 한다. 보통의 컴파일 실패 뒤에는 같은 VM의 다음 검증과 실행이 된다. 모듈 소스가 실패한 뒤 다음 use에서 다시 불러온다. 이스케이프 오류(`\|`, `\xZZ`)는 위치 있는 컴파일 오류이고 세션이 남는다.
 - `'\0'`은 NUL이다. 타입 없는 목록 리터럴은 원소를 첫 원소의 타입으로 바꾸지 않는다(`{1, 'a'}`는 컴파일 오류).
 - 목록 참조에 대한 `+=`(`out := ^[]str{}` 뒤 `out += 'x'`)는 검증이 잡는 컴파일 오류이고 `out.* += 'x'`로 쓴다.
-- core의 함수를 가릴 필요는 보이지 않았다. 로더는 허용 목록이다: core, meta, c, math, json, toon, regex, peg, time, path, test(ADR 0024, 0025, 0026, 0027, 0028). 로더와 resolver는 스크립트의 use와 모듈 안의 use를 구별하지 못한다(math의 `#c.include`는 `curUri`가 스크립트인 채로 c를 resolve한다). 그래서 의존 모듈 meta와 c를 넣는다. c를 막으면 `use math`가 실패한다.
+- core의 함수를 가릴 필요는 보이지 않았다. 로더는 허용 목록이다: core, meta, c, math, json, toon, regex, peg, time, path, random, test(ADR 0024, 0025, 0026, 0027, 0028, 0032). 로더와 resolver는 스크립트의 use와 모듈 안의 use를 구별하지 못한다(math의 `#c.include`는 `curUri`가 스크립트인 채로 c를 resolve한다). 그래서 의존 모듈 meta와 c를 넣는다. c를 막으면 `use math`가 실패한다.
 - 패키지에 `docs/agent-guide.md`와 `docs/api.json`이 있다. api.json은 항목마다 `module`이 있고 `version`은 `source`다. `cyber doc --api <module>`이 같은 소스를 찍는다. 다섯 모듈(json, toon, regex, peg, time)은 함수 67개, 타입 24개, 시그니처만 모으면 약 6.8 KB다. `path`(ADR 0027)가 함수 9개, 약 0.2 KB를 더한다(s1 검사 0b, 여섯 모듈 함수 76개).
 - x86_64 AVX2 빌드에서 128바이트 이상인 문자열의 한 바이트 검색(`s.index('\n')`, 그 위의 `split`)은 cyber F-160의 수정이 든 빌드에서만 맞는 위치를 돌려준다. tars 게스트(x86_64 Linux)의 기준 빌드는 0.4.14 이상이어야 한다.
 - c가 실리기 전에 `#[extern]` 함수를 쓴 스크립트는 선언 위치의 컴파일 오류다(``An `#[extern]` function needs the `c` module. Add `use c`.``). 검증과 eval 모두 CL_ERROR_COMPILE이고 다음 eval은 세션을 이어 간다(s1 검사 7h).

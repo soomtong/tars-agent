@@ -205,7 +205,7 @@ fn loader(vm: ?*c.CLVM, mod: ?*c.CLSym, uri: c.CLBytes, res: [*c]c.CLLoaderResul
 
 /// 모듈 API를 모델에게 줄 모듈. 허용 목록에서 의존으로만 싣는 meta와 c, 그리고 core와 math는 뺀다.
 fn isAllowedApi(name: []const u8) bool {
-    for ([_][]const u8{ "json", "toon", "regex", "peg", "time", "path" }) |m| {
+    for ([_][]const u8{ "json", "toon", "regex", "peg", "time", "path", "random" }) |m| {
         if (std.mem.eql(u8, name, m)) return true;
     }
     return false;
@@ -213,9 +213,9 @@ fn isAllowedApi(name: []const u8) bool {
 
 /// 싣는 표준 모듈 (ADR 0026). 로더는 스크립트의 use와 모듈 안의 use를 구별하지 못하므로
 /// 의존 모듈도 넣는다: meta(core, json, math가 쓴다), c(math가 쓴다. deny_raw_ptrs, deny_ffi, ffi=false로 무력하다).
-/// test는 순수 Cyber 검사 함수라 연다(ADR 0028). 그 밖(io, cy)은 싣지 않는다. os, libc, cli는 라이브러리의 기본 로더에 없다.
+/// test는 순수 Cyber 검사 함수라 연다(ADR 0028). random은 계산과 OS 엔트로피만 쓰고 의존은 math다(ADR 0032). 그 밖(io, cy)은 싣지 않는다. os, libc, cli는 라이브러리의 기본 로더에 없다.
 fn isAllowedStd(name: []const u8) bool {
-    for ([_][]const u8{ "core", "meta", "c", "math", "json", "toon", "regex", "peg", "time", "path", "test" }) |m| {
+    for ([_][]const u8{ "core", "meta", "c", "math", "json", "toon", "regex", "peg", "time", "path", "random", "test" }) |m| {
         if (std.mem.eql(u8, name, m)) return true;
     }
     return false;

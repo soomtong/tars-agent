@@ -63,7 +63,7 @@
 | ID | 요구 | 근거 | 단계 | 확인 |
 |---|---|---|---|---|
 | R-RUN-01 | libcyber는 정적 링크하고 cl_* C ABI는 runtime/cy.zig 한 파일만 만진다 | 01 경계 규칙, ADR 0005 | M1 | check.boundary |
-| R-RUN-02 | 호스트 로더는 허용 목록(core, meta, c, math, json, toon, regex, peg, time, path, test와 능력 모듈)이고 io, cy는 거부한다 | 03 이름과 모듈, 05 1층, ADR 0026, 0027, 0028 | M1 | unit.runtime.loader, esc.modules, esc.c-ptr, esc.extern |
+| R-RUN-02 | 호스트 로더는 허용 목록(core, meta, c, math, json, toon, regex, peg, time, path, random, test와 능력 모듈)이고 io, cy는 거부한다 | 03 이름과 모듈, 05 1층, ADR 0026, 0027, 0028, 0032 | M1 | unit.runtime.loader, esc.modules, esc.c-ptr, esc.extern |
 | R-RUN-03 | deny_raw_ptrs와 deny_spawn을 켠다. 능력 함수는 eval 스레드에서만 불린다 | 05 1층, ADR 0017 추천 4 | M1 | esc.raw-ptr, esc.c-ptr, esc.spawn |
 | R-RUN-04 | persist_main으로 세션 상태를 잇고, 머리말을 세션 시작에 한 번 eval한 뒤에 검증한다 | 03 이름과 모듈, 08, 검토 9절 3 | M1 | unit.runtime.prelude |
 | R-RUN-05 | 실행 중 프로세스가 죽으면 그 스크립트가 crash/에 남고 --continue로 잇는다 | 01 경계 규칙, 02 세션 재개, 07 | M4 | e2e.crash-resume, G-M4 |

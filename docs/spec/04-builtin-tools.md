@@ -96,6 +96,7 @@ memo
 | peg | 파싱 표현 문법(PEG)의 컴파일과 매치 | 있음. 허용 (ADR 0025) |
 | time | 시계(`now`, `monotonic`), 유닉스 시각과 달력 날짜 변환, IANA 시간대, ISO 8601 형식과 해석, 기간 계산 | 있음. 허용 (ADR 0024) |
 | path | join, base, dir, ext, stem, normalize, is_absolute. 경로 문자열만 다루고 파일 시스템을 보지 않는다 | 있음. 허용 (ADR 0027) |
+| random | int, float, uniform, chance, normal, choice, shuffle, seed, 따로 드는 `Rng`, 보안 secure_bytes, secure_int, token_hex. 같은 시드는 같은 수열 | 있음. 허용 (ADR 0032) |
 | test | assert, eq, eq_type, eq_slice, eq_span, eq_near, fail. 실패한 검사는 panic이다 | 있음. 허용 (ADR 0028) |
 
 - 시그니처는 cyber 쪽 설계에서 정한다. 기준은 모델이 다른 언어에서 익힌 모양에 가깝게 하는 것이다.
