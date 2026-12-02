@@ -67,7 +67,7 @@ Syntax. Each line is Python, then the Cyber form.
 Semantics:
 
 - Typing is static. A type error appears as a CompileError before a single line runs. A variable cannot change its type.
-- There is no truthiness. The `x` in `if x:` must be a bool. Write `if xs.len() > 0:`. Bitwise operators are `&&`, `||` and `~`. Logic is `and`, `or` and `not`. The shifts `<<` and `>>` are below `+` and `-` as in Python (`1 << n - 1` is `1 << (n - 1)`), but `&&`, `||` and `~` are above the arithmetic operators. Use parentheses when you mix them with a shift: `x && (1 << n)`.
+- There is no truthiness. The `x` in `if x:` must be a bool. Write `if xs.len() > 0:`. Bitwise operators are `&&`, `||` and `~`. Logic is `and`, `or` and `not`. The order is Python's: arithmetic, then the shifts `<<` and `>>`, then `&&`, `~`, `||`, then the comparisons. `1 << n - 1` is `1 << (n - 1)` and `x && 1 << n` is `x && (1 << n)`.
 - Integers and floats are separate. `int + float` is an error, and the right operand is fitted to the type of the left one. Convert explicitly: `float(i) + f`. A float always prints with a decimal point: a float with an integer value prints as `5.0` (cyber 0.4.18 and older print `5`).
 - A function cannot read a local variable of the outer scope. Pass it as a parameter, or declare a global with `global g int = 0`.
 - Using a call that returns a value as a statement is an error. To discard the value, write `_ = f()`.
