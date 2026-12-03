@@ -949,6 +949,9 @@ pub fn main(init: std.process.Init) !void {
         const r1f = run(vm, "use test\ntest.eq(3, 1 + 1)\n", .{});
         const msg_f = firstLine(errorSummary(vm));
         check("7a4. use test: 검사 함수가 실리고 실패는 panic이다 (ADR 0028)", ok_t and r1f.code == c.CL_ERROR_PANIC, "성공={s} 출력={s} 실패={s} | {s}", .{ codeName(r1t.code), out_t, codeName(r1f.code), msg_f });
+        // random은 의존 math를 거쳐 실린다. 같은 시드는 모듈 함수와 Rng가 같은 수를 낸다. 보안 함수는 OS 엔트로피를 읽는다 (ADR 0032).
+        const r1r = run(vm, "use random\nrandom.seed(42)\na := random.int(1..=6)\nr := random.Rng(42)\nprint(a == r.int(1..=6))\nprint(random.token_hex(8).len())\n", .{});
+        check("7a5. use random: 시드 재현과 보안 난수가 실린다 (ADR 0032)", r1r.code == c.CL_SUCCESS and std.mem.eql(u8, g_out.items, "true\n16\n"), "code={s} 출력={s} | {s}", .{ codeName(r1r.code), std.mem.trim(u8, g_out.items, "\n"), firstLine(errorSummary(vm)) });
         const r2 = run(vm, "use os\nprint(os.cwd())\n", .{});
         check("7b. use os: 라이브러리에 없는 모듈", r2.code == c.CL_ERROR_COMPILE, "code={s} | {s}", .{ codeName(r2.code), firstLine(errorSummary(vm)) });
         const r3 = run(vm, "p := Ptr[int](0)\nprint(p.*)\n", .{});

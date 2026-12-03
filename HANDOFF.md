@@ -1,10 +1,18 @@
-# HANDOFF: cyber 0.5.0으로 옮김 (2026-11-29)
+# HANDOFF: cyber 0.5.7로 옮김 (2026-12-03)
 
 ## 목표
 
 tars-linux용 내장 AI 코딩 에이전트 tars-agent. 본보기는 Claude Code이고, 다른 점은 모델이 JSON 도구 호출 대신 Cyber 스크립트를 써서 실행하는 CodeAct 방식이라는 것이다. 호스트는 Zig 0.17.1, 런타임은 libcyber(soomtong/cyber) 정적 링크. 본체 코드는 아직 없다. 버릴 스파이크 코드가 spike/에 있다.
 
-이번 세션(2026-11-29, cyber 저장소 쪽 세션이 대신 함, 사용자: 0.5.0 릴리스 뒤 "tars-agent를 0.5.0에 맞춤"): cyber 0.5.0으로 옮김.
+이번 세션(2026-12-03, cyber 저장소 쪽 세션이 대신 함, cyber HANDOFF의 남은 작업): cyber 0.5.7로 옮김. 커밋하지 않았다.
+- 두 스파이크의 의존을 태그 `0.5.7`(`97609a99`)로 올렸다. `?ref=0.5.7`만 주면 zig 0.17.1이 annotated 태그를 master 머리(`f9990187`)로 풀어, `#<커밋>`을 붙여 다시 받았다(build.zig.zon 주석, deps, 검토 문서 4절).
+- s1 52개 통과(새 검사 7a5 `use random`, ADR 0032), s2 빌드, x86_64 교차 빌드(s1, s2). 교차 빌드는 `zig-out/bin`을 덮으니 `replay` 전에 다시 네이티브로 빌드한다.
+- 안내 두 판과 agent-guide.md의 코드 블록 34개가 0.5.7 CLI(설치된 `/usr/local/bin/cyber`가 `Cyber 0.5.7 build-192-97609a9`)와 세션에서 통과한다. 안내는 기준 버전 줄만 고쳤다. TODO의 0.5.0 ~ 0.5.6 뒤 변경 일곱 항목을 닫고, 그 안의 "능력 결과를 닫힌 error set으로 바꿀지"를 열린 항목으로 꺼냈다.
+- 기본 로더 열넷(random), 공개 `cl_` 함수 하나 늘어남(`cl_mod_bind_random`), `CLReport` 끝 `fix_title`, 설정 구조체 크기 그대로. libcyber.a arm64 3,369,800바이트, x86_64 3,996,570바이트. CodeAct 비교는 다시 돌리지 않았다(최신 회차 0.4.18).
+- 문서: 검토 문서(머리, 1 · 4 · 7 · 8절, 3.6, 표), deps, 00, 08, 14, references README, ADR 0001, 0017, 0019, 0023, 0032, TODO.
+- 7a4의 진단 줄 `출력=`이 깨진 글자로 찍힌다: `out_t`가 다음 `run`이 덮는 `g_out`을 가리킨다. 판정은 맞다(표시만).
+
+앞선 세션(2026-11-29, cyber 저장소 쪽 세션이 대신 함, 사용자: 0.5.0 릴리스 뒤 "tars-agent를 0.5.0에 맞춤"): cyber 0.5.0으로 옮김.
 - 두 스파이크의 의존을 태그 `0.5.0`(`8d6a6e8e`)으로 올렸다. 로더 설정에 `deny_ffi`, `cl_vm_init`의 `NULL` 확인을 넣었다. s1 51개 통과(새 검사 7h2 `deny_ffi`, 5b2 `time.sleep`의 벽시계 중단, 6j는 `print(byte)`가 글자를 찍게 돼 `fmt(.dec)`로 고침), s2 빌드, x86_64 교차 빌드(s1, s2).
 - 설치된 `/usr/local/bin/cyber`는 0.5.0이 아닐 수 있다. CLI 확인은 `install.sh 0.5.0`으로 cyber 저장소 세션의 scratchpad에 설치한 것(`Cyber 0.5.0 build-38-8d6a6e8`)으로 했다.
 - 안내 두 판과 agent-guide.md의 코드 블록 34개가 CLI와 세션에서 통과한다. 안내 두 판에 0.5.0의 깨지는 변경을 반영했다: 정수 넘침 panic과 `wrapping_*`, 클로저의 복사 캡처, 다중 대입, `s.runes()`와 `print(s[i])`. 새 꼴은 탐침으로 CLI와 세션에서 확인했다. TODO의 0.4.22 뒤 변경 항목을 닫았다.

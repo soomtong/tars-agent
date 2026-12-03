@@ -5,9 +5,9 @@
     .fingerprint = 0xcd5194f6e0ab868f,
     .dependencies = .{
         .cyber = .{
-            // soomtong/cyber의 가장 새 릴리스 태그(ADR 0023). 갱신: zig fetch --save=cyber "git+https://github.com/soomtong/cyber#<태그>"
-            .url = "git+https://github.com/soomtong/cyber?ref=0.5.0#8d6a6e8e7b34c7a8b7226afebef8af0e4fb022cc",
-            .hash = "cyber-0.5.0-AW3fkMkjuQBTa_HGdnk_MxA_LBLGpUR7hNXu5tR_CSln",
+            // soomtong/cyber의 가장 새 릴리스 태그(ADR 0023). 갱신: zig fetch --save=cyber "git+https://github.com/soomtong/cyber?ref=<태그>#<태그의 커밋>" (커밋이 없으면 annotated 태그를 master 머리로 풀 수 있다)
+            .url = "git+https://github.com/soomtong/cyber?ref=0.5.7#97609a99ac32c4d715f1c0142601fff53cf31836",
+            .hash = "cyber-0.5.7-AW3fkA_UvwAFK39FE_zSC0zAQQtY9MJkzziTwDloIidW",
         },
         .translate_c = .{
             .url = "git+https://codeberg.org/ziglang/translate-c#02ff0c523fb92a38939b04d0145c4a9602a74d56",

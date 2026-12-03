@@ -2,7 +2,7 @@
 
 스파이크를 Claude가 혼자 구현하고 검토했다 (ADR 0012의 덧붙임). 이 문서는 무엇을 만들었고, 기준 빌드에서 무엇이 확인됐고, 무엇이 남았고, 본체의 아키텍처에 어떤 뜻이 있는지를 적는다. 코드는 spike/에 있고 버릴 것이다.
 
-기준 빌드: soomtong/cyber 0.5.0(`8d6a6e8e`). 스파이크는 가장 새 빌드를 따르는 의존으로 받는다(ADR 0023). 스파이크 1과 안내의 확인은 이 빌드로 2026-11-29에 돌렸다. 5절의 비교 회차는 0.4.12(커밋 67a2735c)로 처음 돌렸고, 같은 표를 0.4.15(5.3, 2026-11-18)와 0.4.16(5.4, 2026-11-21), 0.4.18(5.5, 2026-11-23)로 다시 돌렸다. 측정 환경은 macOS arm64.
+기준 빌드: soomtong/cyber 0.5.7(`97609a99`). 스파이크는 가장 새 빌드를 따르는 의존으로 받는다(ADR 0023). 스파이크 1과 안내의 확인은 이 빌드로 2026-12-03에 돌렸다. 5절의 비교 회차는 0.4.12(커밋 67a2735c)로 처음 돌렸고, 같은 표를 0.4.15(5.3, 2026-11-18)와 0.4.16(5.4, 2026-11-21), 0.4.18(5.5, 2026-11-23)로 다시 돌렸다. 측정 환경은 macOS arm64.
 
 읽는 순서: 1절(한 장 요약), 2절(에이전트는 어떻게 도는가), 그 뒤는 필요한 절만.
 
@@ -10,7 +10,7 @@
 
 | 질문 | 답 | 근거 |
 |---|---|---|
-| Zig 호스트가 libcyber를 링크해 VM을 돌릴 수 있는가 | 된다 | 스파이크 1, 검사 51개 모두 통과 |
+| Zig 호스트가 libcyber를 링크해 VM을 돌릴 수 있는가 | 된다 | 스파이크 1, 검사 52개 모두 통과 |
 | cyber를 build.zig.zon 의존으로 쓸 수 있는가 | 된다. 태그를 따르는 의존의 `artifact("cyber")`로 받고 cyber.h가 따라온다 | 3.1 |
 | 능력이 `Future[!str]`을 돌려줄 수 있는가 (ADR 0011의 모양) | 된다. str 값이나 오류로 완료한다 | 3.2 |
 | 승인 대기를 VM 밖에서 하는 설계(ADR 0011, 0016)가 실제로 도는가 | 돈다. 승인, 거부, 취소, 동시 요청 모두 | 3.3 |
@@ -78,14 +78,14 @@ web.log: 23
 
 ## 3. 스파이크 1: 호스트 경계
 
-코드: spike/s1. 실행: `zig build && ./zig-out/bin/s1`. 검사 51개가 PASS/FAIL로 찍히고 모두 통과한다.
+코드: spike/s1. 실행: `zig build && ./zig-out/bin/s1`. 검사 52개가 PASS/FAIL로 찍히고 모두 통과한다.
 
 ### 3.1 링크
 
-- build.zig.zon의 의존은 `zig fetch --save=cyber "git+https://github.com/soomtong/cyber#0.5.0"`로 넣는다. zig가 `.url = "git+https://github.com/soomtong/cyber?ref=0.5.0#<받은 커밋>"`과 `.hash`를 적는다. 태그가 움직여도 다시 받기 전에는 적힌 커밋을 쓴다.
+- build.zig.zon의 의존은 `zig fetch --save=cyber "git+https://github.com/soomtong/cyber?ref=0.5.7#<태그의 커밋>"`로 넣는다. zig가 `.url`에 그 커밋과 `.hash`를 적는다. 태그가 움직여도 다시 받기 전에는 적힌 커밋을 쓴다. 커밋 없이 `?ref=0.5.7`만 주면 zig 0.17.1이 annotated 태그를 기본 브랜치 머리(`f9990187`, 태그 뒤 커밋)로 풀었다(2026-12-03). 태그의 커밋은 `git ls-remote`의 `refs/tags/<태그>^{}` 줄이다.
 - `b.dependency("cyber", .{ .target = target, .optimize = .ReleaseFast, .static = true, .dev = false }).artifact("cyber")`를 `linkLibrary`로 링크한다(spike/s1/build.zig). ffi는 기본 false다.
 - cyber.h는 아티팩트의 include 경로로 따라온다. s1의 C 파일(src/inc_check.c)이 `#include "cyber.h"`로 컴파일되고, `CLEvalConfig`와 `CLCompileConfig`의 크기(12)가 translate-c 쪽과 같다(검사 0).
-- 버전 문자열은 `Cyber 0.5.0 build-0-local`이다. 버전 번호는 cyber의 build.zig.zon에서 오고, `-DEV` 표시는 `dev` 인자로 정한다. 빌드 번호(`build`)와 커밋(`commit`)은 의존 인자로 넘길 때만 찍힌다. 넘기지 않는다. 검사 0은 `Cyber `로 시작하는지와 구조체 크기만 본다.
+- 버전 문자열은 `Cyber 0.5.7 build-0-local`이다. 버전 번호는 cyber의 build.zig.zon에서 오고, `-DEV` 표시는 `dev` 인자로 정한다. 빌드 번호(`build`)와 커밋(`commit`)은 의존 인자로 넘길 때만 찍힌다. 넘기지 않는다. 검사 0은 `Cyber `로 시작하는지와 구조체 크기만 본다.
 - Zig 0.17.1에는 `@cImport`가 없다. cyber.h를 Zig에서 쓰는 길은 둘이다: translate-c 패키지로 모듈을 만들거나, 쓰는 함수의 extern 선언을 손으로 쓴다. 스파이크는 앞의 것을 썼다. 본체의 추천은 9절.
 - 의존 패키지의 `docs/agent-guide.md`와 `docs/api.json`은 `addAnonymousImport`(`cyber.path(...)`)로 빌드 때 싣는다. 검사 0b가 api.json을 std.json으로 읽어 json, toon, regex, peg, time의 항목(함수 67, 타입 24)만 거른다.
 - libcyber.a(arm64, ReleaseFast)는 3.06 MB(3,058,056바이트), 공개 `cl_` 함수는 142개다. 표준 모듈 json, toon, regex, peg, time이 들어 있고 각각의 `cl_mod_bind_*`가 있다. mimalloc 심볼은 없다(FFI를 끈 라이브러리 빌드에는 들어가지 않는다).
@@ -167,7 +167,7 @@ ADR 0011과 0016의 설계는 고칠 것 없이 돈다.
 
 spawn에 대해: deny_spawn을 켜지 않으면(`s1 spawn`) 스레드 안에서 능력 함수(`fs.read`)가 그대로 불리고, 연료 상한은 스레드 안의 무한 루프를 502~508ms에 멈춘다(타이머 500ms). deny_spawn을 켜면 표준 모듈이 아닌 chunk의 spawn이 컴파일 오류이고 호스트 함수는 eval 스레드에서만 불린다. s1과 s2는 deny_spawn을 켠 채 돌았고, scope 블록의 동시 승인(3.3)은 그 아래에서 통과했다.
 
-로더는 허용 목록이다: core, meta, c, math, json, toon, regex, peg, time, path, test와 호스트 능력 모듈(ADR 0026, 0028). 로더와 resolver는 스크립트의 use와 모듈 안의 use를 구별하지 못하므로 의존 모듈 meta(core, json, math가 쓴다)와 c(math가 쓴다)를 넣는다. c를 막으면 `use math`가 실패한다(검사 7a2). 기본 로더는 os, libc, cli를 모른다. 모듈 가운데 `time`은 시계(`time.now()`, `time.monotonic()`)와 시스템 파일(`time.zone(name)`의 zoneinfo 폴더, `time.local()`의 `TZ`와 `/etc/localtime`)을 능력을 거치지 않고 읽는다. 이것을 받아들이고 허용했다. 능력 clock.now는 두지 않는다(ADR 0024). json, toon, regex, peg는 순수 계산이고 연다(ADR 0025). `path`는 경로 문자열만 다루고 파일 시스템을 보지 않아 연다(ADR 0027). `test`는 네이티브 바인딩이 없는 순수 Cyber 검사 함수이고 정본 안내가 가르치므로 연다(ADR 0028, 검사 7a4). 실패한 검사는 panic이라 앞선 eval의 최상위 지역이 사라진다(6k).
+로더는 허용 목록이다: core, meta, c, math, json, toon, regex, peg, time, path, random, test와 호스트 능력 모듈(ADR 0026, 0028, 0032). 로더와 resolver는 스크립트의 use와 모듈 안의 use를 구별하지 못하므로 의존 모듈 meta(core, json, math가 쓴다)와 c(math가 쓴다)를 넣는다. c를 막으면 `use math`가 실패한다(검사 7a2). 기본 로더는 os, libc, cli를 모른다. 모듈 가운데 `time`은 시계(`time.now()`, `time.monotonic()`)와 시스템 파일(`time.zone(name)`의 zoneinfo 폴더, `time.local()`의 `TZ`와 `/etc/localtime`)을 능력을 거치지 않고 읽는다. 이것을 받아들이고 허용했다. 능력 clock.now는 두지 않는다(ADR 0024). json, toon, regex, peg는 순수 계산이고 연다(ADR 0025). `path`는 경로 문자열만 다루고 파일 시스템을 보지 않아 연다(ADR 0027). `test`는 네이티브 바인딩이 없는 순수 Cyber 검사 함수이고 정본 안내가 가르치므로 연다(ADR 0028, 검사 7a4). 실패한 검사는 panic이라 앞선 eval의 최상위 지역이 사라진다(6k).
 
 ## 4. 스파이크 2: 제공자
 
@@ -422,7 +422,7 @@ CodeAct 회차의 `run` 호출 220개를 셋으로 나눴다. 규칙은 단순�
 
 ## 7. cyber에 남은 것
 
-스파이크는 cyber 릴리스 `0.5.0`을 받는다(ADR 0023, 2026-11-29에 0.4.22에서 올림). 열린 요청은 없다. 0.5.0의 변화 가운데 스파이크에 닿은 것: `CLEvalConfig` · `CLCompileConfig` 끝의 `deny_ffi`(두 로더 설정에서 켰다. c가 실린 VM에서도 `#[extern]`과 `use c`가 컴파일 오류임을 검사 7h2가 본다), `cl_vm_init`이 할당 실패에 abort 대신 `NULL`(두 스파이크가 확인한다), 세션이 싣는 `time`의 새 `time.sleep`이 벽시계 interrupt에 멈춘다(검사 5b2), `print(byte)`가 16진수 대신 글자(검사 6j를 `fmt(.dec)`로 고침). libcyber.a는 arm64 3,178,984바이트, x86_64 3,756,138바이트. 그 앞(2026-11-26, 0.4.18에서 0.4.22로): 0.4.19~0.4.22의 변화 가운데 스파이크에 닿은 것은 float 출력(`4` → `4.0`, 검사 7a2의 기대값을 고침)과 공개 `cl_` 함수 셋(`cl_thread_interrupted`, `cl_vm_add_cleanup`, `cl_vm_remove_cleanup`, 142개에서 145개)이다. 표준 모듈 목록은 그대로다. 0.4.17에서 찾은 결함(세션에서 `[]Array[T]`를 쓴 스크립트가 검증에 실패하면 다음 `cl_vm_validate`가 세그폴트로 호스트 프로세스를 끝낸다, 0.4.16부터)은 0.4.18에서 고쳐졌다. 원인은 실패한 특수화의 본문이 다음 컴파일로 넘어간 것이었다. 검사 7j가 같은 순서를 보고, 0.4.16 의존으로 돌리면 7j에서 세그폴트로 멈춘다. 같은 요청서의 질문 둘도 답을 받았다: `[]T`는 원소를 복사하므로 `NoCopy` 원소는 규칙상 안 되고 문구가 사용자 줄을 첫 위치로 `Array[Array[int]]`를 말한다(필드나 매개변수 타입으로 적기만 해도 오류다), 빌린 목록(`&[]T`, `&Array[T]`, `&Map[K, V]`)의 `for a |x|:`는 스스로 역참조한다. CLI와 세션에서 확인하고 요청서를 지웠다(2026-11-22). 0.4.17은 이동과 빌림을 덜 적게 했다: `NoCopy` 값(`Array`)은 함수 안에서 `move` 없이 이동하고 이동한 변수에 다시 대입할 수 있고, 빌림은 이름이 마지막으로 나오는 문장에서 끝난다. 세션(`persist_main`)의 최상위 변수는 다음 실행이 읽으므로 `move` 없이 이동하지 않는다(``The top level variable `a` of the REPL does not move without `move` ...``). 안내는 이 차이를 적었다(8절). 0.4.18은 빌림 검사의 구멍 여럿을 컴파일 오류로 막았다(갈래가 주는 빌림, `scope` 반환, 빌림 벡터 등). 안내가 가르치는 꼴에는 닿지 않는다. 0.4.16의 `&P` 메서드 문구 둘과 'Expected exclusive access'는 그대로다(5.4 회차에 나오지 않았다). 컴파일러가 아는 고칠 편집이 `CLReport`의 `has_fix`, `fix_pos`, `fix_end_pos`, `fix_text`로 온다(검사 6o). 이 빌드의 패키지에는 cyber의 에이전트 안내 `docs/agent-guide.md`(`cyber doc --for-agents`와 같은 문서, ADR 0022)와 모듈 API `docs/api.json`(`cyber doc --api <module>`과 같은 소스)이 들어 있다.
+스파이크는 cyber 릴리스 `0.5.7`을 받는다(ADR 0023, 2026-12-03에 0.5.0에서 올림). 열린 요청은 없다. 0.5.1~0.5.7의 변화 가운데 스파이크에 닿은 것: 새 표준 모듈 `random`(두 로더 허용 목록에 넣었다, ADR 0032, 검사 7a5), 공개 `cl_` 함수 `cl_mod_bind_random` 하나가 늘었고, `CLReport` 끝에 `fix_title`이 더해졌다(code action 제목), `cl_future_complete_error`가 `Future[E!U]`에 집합 밖 이름이면 `false`를 돌려준다(능력은 아직 열린 `!T`라 닿지 않는다). `CLEvalConfig` · `CLCompileConfig` 크기는 그대로다. s1 52개 통과, s2 빌드, x86_64 교차 빌드(s1, s2). libcyber.a는 arm64 3,369,800바이트, x86_64 3,996,570바이트(error set · LSP quick fix · `random`으로 약 6% 늘었다). 그 앞(2026-11-29, 0.4.22에서 0.5.0으로): 0.5.0의 변화 가운데 스파이크에 닿은 것: `CLEvalConfig` · `CLCompileConfig` 끝의 `deny_ffi`(두 로더 설정에서 켰다. c가 실린 VM에서도 `#[extern]`과 `use c`가 컴파일 오류임을 검사 7h2가 본다), `cl_vm_init`이 할당 실패에 abort 대신 `NULL`(두 스파이크가 확인한다), 세션이 싣는 `time`의 새 `time.sleep`이 벽시계 interrupt에 멈춘다(검사 5b2), `print(byte)`가 16진수 대신 글자(검사 6j를 `fmt(.dec)`로 고침). libcyber.a는 arm64 3,178,984바이트, x86_64 3,756,138바이트. 그 앞(2026-11-26, 0.4.18에서 0.4.22로): 0.4.19~0.4.22의 변화 가운데 스파이크에 닿은 것은 float 출력(`4` → `4.0`, 검사 7a2의 기대값을 고침)과 공개 `cl_` 함수 셋(`cl_thread_interrupted`, `cl_vm_add_cleanup`, `cl_vm_remove_cleanup`, 142개에서 145개)이다. 표준 모듈 목록은 그대로다. 0.4.17에서 찾은 결함(세션에서 `[]Array[T]`를 쓴 스크립트가 검증에 실패하면 다음 `cl_vm_validate`가 세그폴트로 호스트 프로세스를 끝낸다, 0.4.16부터)은 0.4.18에서 고쳐졌다. 원인은 실패한 특수화의 본문이 다음 컴파일로 넘어간 것이었다. 검사 7j가 같은 순서를 보고, 0.4.16 의존으로 돌리면 7j에서 세그폴트로 멈춘다. 같은 요청서의 질문 둘도 답을 받았다: `[]T`는 원소를 복사하므로 `NoCopy` 원소는 규칙상 안 되고 문구가 사용자 줄을 첫 위치로 `Array[Array[int]]`를 말한다(필드나 매개변수 타입으로 적기만 해도 오류다), 빌린 목록(`&[]T`, `&Array[T]`, `&Map[K, V]`)의 `for a |x|:`는 스스로 역참조한다. CLI와 세션에서 확인하고 요청서를 지웠다(2026-11-22). 0.4.17은 이동과 빌림을 덜 적게 했다: `NoCopy` 값(`Array`)은 함수 안에서 `move` 없이 이동하고 이동한 변수에 다시 대입할 수 있고, 빌림은 이름이 마지막으로 나오는 문장에서 끝난다. 세션(`persist_main`)의 최상위 변수는 다음 실행이 읽으므로 `move` 없이 이동하지 않는다(``The top level variable `a` of the REPL does not move without `move` ...``). 안내는 이 차이를 적었다(8절). 0.4.18은 빌림 검사의 구멍 여럿을 컴파일 오류로 막았다(갈래가 주는 빌림, `scope` 반환, 빌림 벡터 등). 안내가 가르치는 꼴에는 닿지 않는다. 0.4.16의 `&P` 메서드 문구 둘과 'Expected exclusive access'는 그대로다(5.4 회차에 나오지 않았다). 컴파일러가 아는 고칠 편집이 `CLReport`의 `has_fix`, `fix_pos`, `fix_end_pos`, `fix_text`로 온다(검사 6o). 이 빌드의 패키지에는 cyber의 에이전트 안내 `docs/agent-guide.md`(`cyber doc --for-agents`와 같은 문서, ADR 0022)와 모듈 API `docs/api.json`(`cyber doc --api <module>`과 같은 소스)이 들어 있다.
 
 모델이 모르는 내부 이름(`@index`, `@slice`, `@set_index`, `@index_addr`)은 인덱스, 슬라이스 경계, 대입 값 어디서든 인자 불일치 문구에 나오지 않는다. 대입 값이 원소 타입과 다르면 ``An element of `[]int` must be `int`, got `str`.``처럼 원소 타입을 말하고, `?T`와 `!T`이면 푸는 법을 붙인다(`Map`도 같다). 정수 원소 자리의 한 글자 리터럴(`xs[0] = 'a'`)은 오류가 아니라 코드 포인트(97)다. 타입이 정해진 자리의 한 글자 리터럴은 코드 포인트라는 언어 규칙이다.
 
@@ -436,11 +436,11 @@ c가 실리기 전에 `#[extern]` 함수를 쓴 스크립트는 선언 위치의
 
 언어 서버: 0.4.15의 `cyber-lsp`(설치 경로 `/usr/local/bin/cyber-lsp`)를 stdio로 붙여 확인했다(2026-11-18). 쓰지 않는 지역과 `use`는 Warning(태그 Unnecessary)이고 quick fix가 `_` 붙이기와 `use` 줄 지우기다. `scope` 블록 안의 `return`은 Information(``waits for the fibers of the `scope` block``)과 inlay hint `waits for fibers`다. 컴파일 오류의 고칠 이름(`os.fileExists` → `file_exists`, `out = out.append(3)` → `out.append(3)`)은 quick fix가 된다. hover가 선언 위의 `--|` 문서 주석을 보여 준다. 구문 오류는 전부 진단하고, 구문 오류가 없으면 본문(main 블록, 함수)마다 첫 오류를 낸다(오류 복구를 켠 검사. CLI는 첫 오류에서 멈춘다). tars-agent에는 두 갈래로 닿는다. 사람이 .cy 파일을 고칠 때의 편집기 도구이고, 같은 정보를 호스트가 C API로 받는다(3.5, 검사 7i). 모델에게 경고를 넘길지는 9절 18.
 
-표준 모듈: 기준 빌드에 json, toon, regex, peg, time, path, test가 있다(TODO의 C1, C2). 기본 로더는 이것을 포함한 표준 모듈 열셋을 안다(08). s1과 s2의 호스트 로더는 일곱을 모두 싣는다(3.6, ADR 0024, 0025, 0027, 0028). tars-agent 쪽에 남은 것은 안내에 예제를 넣을지다(크기는 8절의 결정과 함께).
+표준 모듈: 기준 빌드에 json, toon, regex, peg, time, path, random, test가 있다(TODO의 C1, C2). 기본 로더는 이것을 포함한 표준 모듈 열넷을 안다(08). s1과 s2의 호스트 로더는 여덟을 모두 싣는다(3.6, ADR 0024, 0025, 0027, 0028, 0032). tars-agent 쪽에 남은 것은 안내에 예제를 넣을지다(크기는 8절의 결정과 함께).
 
 ## 8. 안내 문서 (prompt/cyber-subset*.md)
 
-영문판과 한국어판을 기준 빌드로 맞췄다. 두 판은 같은 구조이고 코드 블록 11개(정렬 절의 조각 하나, 예제 10개)가 같다. 기준 버전 줄은 `Cyber 0.5.0`이다. 안내의 문구와 코드 블록은 기준 빌드의 CLI(`Cyber 0.4.22 build-1194-6767c2d`, 2026-11-26에는 설치된 `/usr/local/bin/cyber`가 0.4.21이라 `install.sh 0.4.22`를 임시 경로에 설치해 썼다)와 세션(`s1 replay`)으로 확인한다. 0.4.22에서 안내 두 판의 코드 블록 22개와 agent-guide.md의 12개가 CLI와 세션에서 모두 통과했다. 0.5.0(2026-11-29, CLI는 `install.sh 0.5.0`을 임시 경로에 설치한 `Cyber 0.5.0 build-38-8d6a6e8`)에서도 34개가 CLI와 세션에서 모두 통과했다. 0.5.0의 깨지는 변경에 맞춰 문장 넷을 고치거나 더했다: 정수 넘침은 panic이고 감김은 `wrapping_*`, 클로저는 지역의 복사를 갖는다(옛 문장 "클로저는 `^T`나 `&T`만 캡처"를 바꿈), 다중 대입 `a, b = b, a + b`, `s.runes()`와 `print(s[i])`가 글자를 찍는다는 것. 넣은 꼴은 모두 탐침으로 CLI와 세션에서 확인했다. 0.4.19~0.4.22의 새 오류 문구(값 없는 `return`, 람다 파라미터 수, 모호한 오버로드 호출)는 모두 고치는 법을 말해 오류 목록에 넣지 않았다.
+영문판과 한국어판을 기준 빌드로 맞췄다. 두 판은 같은 구조이고 코드 블록 11개(정렬 절의 조각 하나, 예제 10개)가 같다. 기준 버전 줄은 `Cyber 0.5.7`이다. 안내의 문구와 코드 블록은 기준 빌드의 CLI(`Cyber 0.4.22 build-1194-6767c2d`, 2026-11-26에는 설치된 `/usr/local/bin/cyber`가 0.4.21이라 `install.sh 0.4.22`를 임시 경로에 설치해 썼다)와 세션(`s1 replay`)으로 확인한다. 0.4.22에서 안내 두 판의 코드 블록 22개와 agent-guide.md의 12개가 CLI와 세션에서 모두 통과했다. 0.5.0(2026-11-29, CLI는 `install.sh 0.5.0`을 임시 경로에 설치한 `Cyber 0.5.0 build-38-8d6a6e8`)에서도 34개가 CLI와 세션에서 모두 통과했다. 0.5.0의 깨지는 변경에 맞춰 문장 넷을 고치거나 더했다: 정수 넘침은 panic이고 감김은 `wrapping_*`, 클로저는 지역의 복사를 갖는다(옛 문장 "클로저는 `^T`나 `&T`만 캡처"를 바꿈), 다중 대입 `a, b = b, a + b`, `s.runes()`와 `print(s[i])`가 글자를 찍는다는 것. 넣은 꼴은 모두 탐침으로 CLI와 세션에서 확인했다. 0.5.7(2026-12-03, 설치된 `/usr/local/bin/cyber`가 `Cyber 0.5.7 build-192-97609a9`)에서도 34개가 CLI와 세션에서 모두 통과했다. 0.5.1~0.5.7의 깨지는 변경 가운데 안내가 가르치는 꼴에 닿는 것(목록 · `Map`의 `==`가 항목 비교, 시프트와 비트 연산 우선순위, `math.random`을 지우고 `random` 모듈, 표준 함수의 닫힌 error set)은 cyber 쪽 세션이 릴리스 전에 안내 두 판에 먼저 적었다(TODO의 0.5.0 ~ 0.5.6 뒤 변경 항목). 0.4.19~0.4.22의 새 오류 문구(값 없는 `return`, 람다 파라미터 수, 모호한 오버로드 호출)는 모두 고치는 법을 말해 오류 목록에 넣지 않았다.
 
 확인 방법: 안내의 항목마다 탐침 스크립트를 만들어 기준 빌드의 CLI와 `replay`(같은 VM, persist_main, 검증 뒤 실행)로 돌리고 결과(출력이나 오류 첫 줄)를 맞춰 봤다. 오류 목록의 첫 줄, "없는 것" 목록, "있는 메서드" 목록, `int('abc')`, 정수 나눗셈, 음수 인덱스가 기준 빌드에서 그대로다. 세션에서만 다른 것은 최상위 빌림과 모듈이다. CLI는 `os`를 싣고, 스파이크의 세션은 싣지 않는다(ADR 0026). `test`는 양쪽에서 실린다(ADR 0028). 안내는 세션 쪽을 적는다. 코드 블록 11개는 CLI와 `replay` 양쪽에서 통과했다. cyber의 agent-guide.md(`cyber doc --for-agents`)의 코드 블록 12개도 CLI에서 모두 통과하고, 세션에서도 모두 통과한다(2026-11-18, 0.4.15, `test`를 연 뒤. ADR 0028).
 
@@ -472,7 +472,7 @@ c가 실리기 전에 `#[extern]` 함수를 쓴 스크립트는 선언 위치의
 | 2 | 능력은 모두 `Future[!T]`를 돌려주고 머리말 래퍼가 await한다. 승인이 필요 없으면 호스트 함수 안에서 바로 완료한다 | 3.2, 3.3. 능력의 모양이 하나가 되고, 등급이 바뀌어도 선언이 바뀌지 않는다 |
 | 3 | 검증은 세션 VM에서 `cl_vm_validate`로 바로 한다. 머리말을 eval한 뒤에 검증한다 | 3.5. 검증은 마지막 eval의 설정을 쓴다(cyber.h에 적혀 있다) |
 | 4 | CL_SUCCESS가 아닌 eval과 검증 뒤 `cl_vm_reset_pending`을 묻고, reset이면 머리말을 다시 돌려 모델에게 알린다. panic과 interrupt 뒤에는 최상위 변수가 사라졌다고 알린다 | 3.4, 3.5. s2가 그렇게 돈다 |
-| 5 | 호스트 로더는 허용 목록으로 쓴다 | 3.6. 기본 로더는 cyber가 표준 모듈을 더할 때마다 넓어진다. 차단 목록이면 정하지 않은 모듈이 그대로 열린다. 표준 모듈 일곱(json, toon, regex, peg, time, path, test)과 의존 모듈 meta, c를 넣는다(ADR 0024, 0025, 0026, 0027, 0028) |
+| 5 | 호스트 로더는 허용 목록으로 쓴다 | 3.6. 기본 로더는 cyber가 표준 모듈을 더할 때마다 넓어진다. 차단 목록이면 정하지 않은 모듈이 그대로 열린다. 표준 모듈 여덟(json, toon, regex, peg, time, path, random, test)과 의존 모듈 meta, c를 넣는다(ADR 0024, 0025, 0026, 0027, 0028, 0032) |
 | 6 | deny_raw_ptrs와 deny_spawn을 켠다 | 3.6 |
 | 7 | 프로세스 실행 능력은 자체 시간 상한, 표준 입력 차단, 출력 크기 상한, 취소를 가진다 | VM의 타이머는 승인 뒤 루프가 돌리는 프로세스에 닿지 않는다 |
 | 8 | 읽기 능력도 권한 프로파일의 대상으로 둔다 (작업 폴더 밖 읽기는 승인) | 읽은 것은 모두 모델 제공자에게 간다 |
@@ -501,7 +501,7 @@ c가 실리기 전에 `#[extern]` 함수를 쓴 스크립트는 선언 위치의
 
 | 경로 | 내용 | 실행 |
 |---|---|---|
-| spike/s1 | 호스트 경계 검사 51개, 세션 재생, 관찰 하나 | `zig build && ./zig-out/bin/s1`, `s1 replay <파일> [nv]` (스크립트를 `=====` 줄로 나눈다, 검증과 실행 결과, 출력, 오류 첫 줄을 찍는다. `nv`면 검증 없이 실행), `s1 spawn` (deny_spawn 없이) |
+| spike/s1 | 호스트 경계 검사 52개, 세션 재생, 관찰 하나 | `zig build && ./zig-out/bin/s1`, `s1 replay <파일> [nv]` (스크립트를 `=====` 줄로 나눈다, 검증과 실행 결과, 출력, 오류 첫 줄을 찍는다. `nv`면 검증 없이 실행), `s1 spawn` (deny_spawn 없이) |
 | spike/s2a | 두 형식의 원문 응답 받기 | `./run.sh`, 결과는 out/*.sse |
 | spike/s2 | 최소 에이전트 루프 (direct, codeact), 제공자 넷 | `./zig-out/bin/s2 --provider ds-anth --mode codeact "질문"`, `./compare.sh <제공자> [모델] [모드] [과제]` |
 | spike/s3 | tars 게스트 구동 스크립트 | 6절 |
