@@ -2,7 +2,7 @@
 
 Cyber는 Python과 아주 비슷한 문법 구조를 가진다. 들여쓰기로 블록을 만들고, 줄바꿈으로 문장을 끝내고, `for`, `while`, `if`, `fn`, `use`, `print`를 거의 같은 감각으로 쓴다. 하지만 정적 타입이고 값 소유권이 있고 예외가 없다. 이런 부분들이 다르니까 코드를 구성할 때 본 문서를 참고한다. 모르는 문법은 Python 문법으로 추측하지 말고 아래 목록을 먼저 본다.
 
-기준 버전은 soomtong/cyber의 Cyber 0.5.7이다 (`cyber version`이 `Cyber 0.5.7`으로 시작하는 줄을 찍는다). 학습 데이터에 있는 옛 Cyber 문법(`my`, `dyn`, `func`, `throw`, `catch`, `'$(x)'`, `#[generator] fn f()`, symbol 리터럴 `@name`)은 틀렸다. `generator fn f()`와 `symbol.name`으로 쓴다.
+기준 버전은 soomtong/cyber의 Cyber 0.5.8이다 (`cyber version`이 `Cyber 0.5.8`으로 시작하는 줄을 찍는다). 학습 데이터에 있는 옛 Cyber 문법(`my`, `dyn`, `func`, `throw`, `catch`, `'$(x)'`, `#[generator] fn f()`, symbol 리터럴 `@name`)은 틀렸다. `generator fn f()`와 `symbol.name`으로 쓴다.
 
 Cyber는 지금도 기능이 계속 추가되고 있다. 이 문서는 한 빌드에 맞춘 것이므로 더 새 빌드와 어긋날 수 있다. 문서를 사용하거나 고치기 전에 아래를 확인한다.
 
@@ -112,6 +112,7 @@ Map[K, V]:
 
 - `m[k]`(없으면 panic), `m.get(k)`는 `?V`, `m[k] = v`, `m.set(k, v)`
 - `m.contains(k)`, `m.size()`, `m.keys()`는 `[]K`, `m.remove(k)`, `m.clear()`
+- `^Map`(참조)은 `.*`를 붙여 바꾼다: `counts.*[k] = v`, `counts.*.remove(k)`. 읽기(`counts[k]`, `counts.get(k)`)는 그대로
 - `for m |e|:`는 `e.key`, `e.value`를 가진 항목을 준다
 
 Python 이름과 Cyber 이름:
@@ -131,12 +132,12 @@ Python 이름과 Cyber 이름:
 
 `xs.sort()`는 오름차순이다. 다른 순서는 함수를 준다: 내림차순 `|a, b| a > b`, 필드로 `|a, b| a.n > b.n`. 키 하나로 정렬할 때는 `xs.sort_by_key(|c| c.n)`(오름차순, 같은 키는 순서 유지)이고 내림차순은 `|c| -c.n`이다.
 
-Map의 값으로 정렬하려면 함수가 Map에 닿아야 한다. 람다는 `^`(힙 참조)로 선언한 바깥 변수만 쓸 수 있다. Map을 처음부터 `^`로 선언하고 보통 Map처럼 쓴다:
+Map의 값으로 정렬하려면 함수가 Map에 닿아야 한다. 람다는 `^`(힙 참조)로 선언한 바깥 변수만 쓸 수 있다. Map을 처음부터 `^`로 선언한다. 읽기는 보통 Map과 같고, 바꿀 때는 `.*`를 붙인다(`counts.*[w] = v`):
 
 ~~~cy
 counts := ^Map[str, int]{}
 for {'b', 'a', 'b'} |w|:
-    counts[w] = (counts.get(w) ?else 0) + 1
+    counts.*[w] = (counts.get(w) ?else 0) + 1
 names := counts.keys()
 names.sort(|a, b| counts[a] > counts[b] or (counts[a] == counts[b] and a < b))
 ~~~

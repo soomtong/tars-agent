@@ -2,7 +2,7 @@
 
 Cyber has a syntax structure very close to Python. Blocks are made by indentation, statements end at a newline, and you use `for`, `while`, `if`, `fn`, `use` and `print` with almost the same feel. But Cyber is statically typed, has value ownership, and has no exceptions. These parts differ, so consult this document when you compose code. Do not guess an unfamiliar construct from Python; check the lists below first.
 
-The reference version is Cyber 0.5.7 of soomtong/cyber (`cyber version` prints a line starting with `Cyber 0.5.7`). Older Cyber syntax in your training data (`my`, `dyn`, `func`, `throw`, `catch`, `'$(x)'`, `#[generator] fn f()`, the symbol literal `@name`) is wrong. Write `generator fn f()` and `symbol.name`.
+The reference version is Cyber 0.5.8 of soomtong/cyber (`cyber version` prints a line starting with `Cyber 0.5.8`). Older Cyber syntax in your training data (`my`, `dyn`, `func`, `throw`, `catch`, `'$(x)'`, `#[generator] fn f()`, the symbol literal `@name`) is wrong. Write `generator fn f()` and `symbol.name`.
 
 Cyber is still gaining features. This document matches one build and can fall behind a newer one. Before you use or edit this document, check the following.
 
@@ -112,6 +112,7 @@ Map[K, V]:
 
 - `m[k]` (panics when missing), `m.get(k)` gives `?V`, `m[k] = v`, `m.set(k, v)`
 - `m.contains(k)`, `m.size()`, `m.keys()` gives `[]K`, `m.remove(k)`, `m.clear()`
+- Change a `^Map` (a reference) through `.*`: `counts.*[k] = v`, `counts.*.remove(k)`. Reads (`counts[k]`, `counts.get(k)`) stay the same
 - `for m |e|:` gives entries with `e.key` and `e.value`
 
 Python name to Cyber name:
@@ -131,12 +132,12 @@ Python name to Cyber name:
 
 `xs.sort()` is ascending. For any other order give a function: `|a, b| a > b` for descending, `|a, b| a.n > b.n` for a field. To sort by one key write `xs.sort_by_key(|c| c.n)` (ascending, equal keys keep their order), and `|c| -c.n` for descending.
 
-To sort by a value in a Map, the function must reach the Map. A lambda can use an outer variable only when it is declared with `^` (a heap reference). Declare the Map with `^` from the start, and use it as a normal Map:
+To sort by a value in a Map, the function must reach the Map. A lambda can use an outer variable only when it is declared with `^` (a heap reference). Declare the Map with `^` from the start. Reads work as on a normal Map, and changes go through `.*` (`counts.*[w] = v`):
 
 ~~~cy
 counts := ^Map[str, int]{}
 for {'b', 'a', 'b'} |w|:
-    counts[w] = (counts.get(w) ?else 0) + 1
+    counts.*[w] = (counts.get(w) ?else 0) + 1
 names := counts.keys()
 names.sort(|a, b| counts[a] > counts[b] or (counts[a] == counts[b] and a < b))
 ~~~
