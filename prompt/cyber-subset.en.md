@@ -75,7 +75,7 @@ Semantics:
 - There are no default parameter values and no keyword arguments. Use overloading.
 - `return` is not allowed at top level.
 - A list literal without a type takes the type of its first element, and the other elements must have that type: `{1, 'a'}` and `{1.5, 2}` are errors. Write the type: `[]float{1.5, 2}`.
-- A one-character string `'s'` becomes a code point (115) where an integer is expected, without an error: `[]int{1, 'a'}` is `{1, 97}`. If you doubt a variable's type, check it with `var n int = ...`.
+- A one-character string `'s'` becomes a code point (115) where an integer is expected, without an error: `[]int{1, 'a'}` is `{1, 97}`. If you doubt a variable's type, check it with `var n int = ...`. Among overloads, one that takes a string wins: `bool('1')` calls `bool(str)` and is `false`.
 - String indexing and `len()` count bytes. Use `s.count()` for the number of characters, and `for s.runes() |r|:` to visit each character as a code point (`r32`). `s[i]` is a `byte`: `print(s[i])` shows the character and `int(s[i])` the number.
 - A backslash in a string must be one of `\n`, `\t`, `\r`, `\0`, `\\`, `\'`, `\"` or `\xHH`. Any other (`\|`, `\d`, `\.` in a grep or regex pattern) is a compile error. Write the backslash twice: `'a\\|b'`.
 - Map iteration follows hash order, not insertion order. If you need an order, copy the keys or entries into a list and sort it.
