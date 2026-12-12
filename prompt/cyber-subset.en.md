@@ -353,6 +353,7 @@ Most compile errors say how to fix the code, for example `Did you mean starts_wi
 - `Expected `1` arguments, found `2`, when calling the function `fn print(...)``: write `print('%{a} %{b}')`.
 - `Can not find the symbol `&&` for `bool`.`: logical AND. Write `and`.
 - `Cannot persist local ... of borrow type ... across evals.`: a top-level `c := &x`. Use `^T`, or borrow inside a function.
+- `Cannot borrow `g` exclusively while ... is still borrowed in this expression`: a call that changes a value (a `&&self` method, `f(&&g)`) inside the arguments of a call that reads the same value, as in `g.total(g.add(x))`. Call it first into a local: `n := g.add(x)`, then `g.total(n)`.
 - `Cannot copy ..., type implements `NoCopy`.`: copying an element of an Array (`x := a[0]`). Borrow it with `&a[0]`, or use `[]T`.
 - `Return statement is not allowed in the main block.`: a top-level return. Wrap the code in `fn main():`.
 - `Missing return statement.`: some path has no return. Add a return at the end.
