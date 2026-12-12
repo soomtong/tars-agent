@@ -199,3 +199,4 @@
 - OpenTelemetry
 - 세션 재개 때 코드 재생으로 VM 복원
 - JSON, 정규식을 호스트 능력으로 주기 (ADR 0010: cyber 표준 모듈로 만든다)
+- [ ] cyber 0.5.10 뒤 변경(2026-12-13, master, cyber `docs/releases/unreleased.md`의 "컴파일 타임 `Ptr` 역참조" · "오버로드된 함수 이름의 템플릿 인자와 빌림")을 다음 빌드에서 반영한다. 보안: `deny_raw_ptrs`를 켜도 `const A = peek()`처럼 컴파일 타임에 평가되는 함수 본문은 그 검사를 건너뛰어, `as[Ptr[int]] 4096` 역참조로 호스트(agentd) 프로세스가 segfault했다(findings N-41). 이제 'Raw pointer type ... is not allowed.' 컴파일 오류다. 기준 빌드를 올릴 때 spec 14의 `esc.raw-ptr` 사례에 컴파일 타임 꼴을 하나 더한다. 깨지는 변경: 함수 이름의 `&f` · `&&f`는 컴파일 오류(안내 오류 표에 한 줄 더함).
