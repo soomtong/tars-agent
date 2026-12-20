@@ -82,7 +82,7 @@ Cyber는 지금도 기능이 계속 추가되고 있다. 이 문서는 한 빌�
 - 음수 인덱스 `xs[-1]`은 panic이다. 마지막 원소는 `xs.last()`나 `xs[xs.len() - 1]`.
 - 슬라이스는 시작이나 끝을 생략할 수 있다: `s[..3]`, `s[2..]`. `s[1..3]`은 끝을 빼고 `s[1..=3]`은 끝을 넣는다. 음수 경계는 쓸 수 없다. Python의 `s[:-1]`은 `s[..s.len() - 1]`이다 (`s[..-1]`은 panic).
 - 범위 밖 `xs[5]`는 panic, 없는 키의 `m[k]`도 panic이다. `m.get(k)`는 `?V`를 돌려준다.
-- 정수 오버플로는 panic이다(`Integer overflow.`). 0으로 나눠도 panic이다. 해시처럼 감싸 도는 게 뜻이면 `h.wrapping_mul(31)`, `h.wrapping_add(c)`로 쓴다. `a.checked_add(b)`는 `?int`이고 넘치면 `none`이다.
+- 정수 오버플로는 panic이다(`Integer overflow.`). 0으로 나눠도 panic이다. 해시처럼 감싸 도는 게 뜻이면 `h.wrapping_mul(31)`, `h.wrapping_add(c)`로 쓴다. `a.checked_add(b)`는 `?int`이고 넘치면 `none`이다. `a.checked_div(b)` · `a.checked_rem(b)`는 `/` · `%`가 panic하는 자리(0으로 나누기, `checked_div`는 `int.min / -1`도)에서 `none`이다.
 - 숫자에 자리 구분 `_`를 쓸 수 있다: `1_000_000`, `0xff_ff`.
 - `fiber`, `suspend`, `scope`는 예약어다. 변수나 함수 이름으로 쓰지 않는다. 파이버와 `scope` 블록은 쓰지 않는다: 능력은 하나씩 차례로 부른다.
 

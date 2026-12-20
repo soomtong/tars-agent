@@ -82,7 +82,7 @@ Semantics:
 - A negative index `xs[-1]` panics. Use `xs.last()` or `xs[xs.len() - 1]` for the last element.
 - A slice can omit its start or end: `s[..3]`, `s[2..]`. `s[1..3]` excludes the end and `s[1..=3]` includes it. Negative bounds are not allowed. Python's `s[:-1]` is `s[..s.len() - 1]` (`s[..-1]` panics).
 - `xs[5]` out of range panics, and `m[k]` on a missing key panics. `m.get(k)` returns `?V`.
-- Integer overflow panics (`Integer overflow.`), and so does division by zero. Where wrapping is meant, as in a hash, write `h.wrapping_mul(31)` or `h.wrapping_add(c)`. `a.checked_add(b)` gives `?int`, `none` on overflow.
+- Integer overflow panics (`Integer overflow.`), and so does division by zero. Where wrapping is meant, as in a hash, write `h.wrapping_mul(31)` or `h.wrapping_add(c)`. `a.checked_add(b)` gives `?int`, `none` on overflow. `a.checked_div(b)` and `a.checked_rem(b)` give `none` where `/` and `%` panic: a zero divisor, and `int.min / -1` for `checked_div`.
 - A number can contain the digit separator `_`: `1_000_000`, `0xff_ff`.
 - `fiber`, `suspend` and `scope` are reserved words. Do not use them as variable or function names. Do not use fibers or `scope` blocks: call capabilities one at a time, in sequence.
 
