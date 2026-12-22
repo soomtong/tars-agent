@@ -2,7 +2,7 @@
 
 Cyber는 Python과 아주 비슷한 문법 구조를 가진다. 들여쓰기로 블록을 만들고, 줄바꿈으로 문장을 끝내고, `for`, `while`, `if`, `fn`, `use`, `print`를 거의 같은 감각으로 쓴다. 하지만 정적 타입이고 값 소유권이 있고 예외가 없다. 이런 부분들이 다르니까 코드를 구성할 때 본 문서를 참고한다. 모르는 문법은 Python 문법으로 추측하지 말고 아래 목록을 먼저 본다.
 
-기준 버전은 soomtong/cyber의 Cyber 0.5.8이다 (`cyber version`이 `Cyber 0.5.8`으로 시작하는 줄을 찍는다). 학습 데이터에 있는 옛 Cyber 문법(`my`, `dyn`, `func`, `throw`, `catch`, `'$(x)'`, `#[generator] fn f()`, symbol 리터럴 `@name`)은 틀렸다. `generator fn f()`와 `symbol.name`으로 쓴다.
+기준 버전은 soomtong/cyber의 Cyber 0.5.13이다 (`cyber version`이 `Cyber 0.5.13`으로 시작하는 줄을 찍는다). 학습 데이터에 있는 옛 Cyber 문법(`my`, `dyn`, `func`, `throw`, `catch`, `'$(x)'`, `#[generator] fn f()`, symbol 리터럴 `@name`)은 틀렸다. `generator fn f()`와 `symbol.name`으로 쓴다.
 
 Cyber는 지금도 기능이 계속 추가되고 있다. 이 문서는 한 빌드에 맞춘 것이므로 더 새 빌드와 어긋날 수 있다. 문서를 사용하거나 고치기 전에 아래를 확인한다.
 
@@ -41,6 +41,7 @@ Cyber는 지금도 기능이 계속 추가되고 있다. 이 문서는 한 빌�
 - `def f(a, b):`는 `fn f(a, b int) -> int:`. 매개변수 타입과 반환 타입이 필수다. 같은 타입은 `a, b int`로 묶는다.
 - `elif c:`는 `else c:` (`else if`가 아니다)
 - `for x in xs:`는 `for xs |x|:`. 인덱스까지: `for xs |i, x|:` (인덱스가 앞)
+- `for xs |x|:`의 `x`는 복사본이라 `x.n = 1`은 컴파일 오류다. 원소를 제자리에서 바꾸려면 `for xs |&&x|: x.n = 1`(숫자는 `x.* += 1`). `xs`는 변수나 필드여야 하고 전역은 안 된다: 전역은 인덱스로 `G[i].n = 1`.
 - `for x in ['a', 'b']:`는 `for {'a', 'b'} |x|:`
 - `for i in range(n):`는 `for 0..n |i|:` (끝 제외). `0..=n`은 끝 포함, `n..>0`은 거꾸로 센다. `range(a, b, k)`는 `for (a..b).step_by(k) |i|:` (괄호 필요, k는 1 이상).
 - `f"{x}"`는 `'%{x}'` 보간. 식도 된다: `'%{a + b}'`
@@ -68,7 +69,7 @@ Cyber는 지금도 기능이 계속 추가되고 있다. 이 문서는 한 빌�
 
 - 정적 타입이다. 타입 오류는 한 줄도 실행되기 전에 CompileError로 나온다. 변수의 타입은 바뀌지 않는다.
 - truthiness가 없다. `if x:`의 x는 bool이어야 한다. `if xs.len() > 0:`처럼 쓴다. 비트 연산은 `&&`, `||`, `~`. 논리는 `and`, `or`, `not`. 우선순위는 Python과 같다: 산술, 시프트 `<<` `>>`, `&&`, `~`, `||`, 비교 순. `1 << n - 1`은 `1 << (n - 1)`, `x && 1 << n`은 `x && (1 << n)`.
-- 정수와 실수는 별개다. `int + float`는 오류이고 오른쪽 피연산자가 왼쪽 타입에 맞춰진다. `float(i) + f`처럼 명시 변환한다. 실수는 항상 소수점과 함께 찍힌다. 정수 값의 실수는 `5.0`으로 찍힌다 (cyber 0.4.18 이하는 `5`).
+- 정수와 실수는 다른 타입이다. int와 float의 산술 · 비교는 어느 쪽이든 int를 바꿔 float를 준다: `i * f`, `i / 2.0`. int끼리는 int다: `7 / 2`는 `3`. float는 거꾸로 바뀌지 않는다: `i += f`와 `var n int = i * f`는 오류이고 `int(i * f)`로 쓴다. 실수는 항상 소수점과 함께 찍힌다. 정수 값의 실수는 `5.0`으로 찍힌다.
 - 함수는 바깥 스코프의 지역 변수를 읽지 못한다. 매개변수로 넘기거나 `global g int = 0`으로 전역을 선언한다.
 - 값을 돌려주는 호출을 문장으로 쓰면 오류다. 버리려면 `_ = f()`.
 - 값을 돌려주는 함수는 모든 경로에서 return해야 한다. 아니면 `Missing return statement.`
@@ -84,7 +85,7 @@ Cyber는 지금도 기능이 계속 추가되고 있다. 이 문서는 한 빌�
 - 범위 밖 `xs[5]`는 panic, 없는 키의 `m[k]`도 panic이다. `m.get(k)`는 `?V`를 돌려준다.
 - 정수 오버플로는 panic이다(`Integer overflow.`). 0으로 나눠도 panic이다. 해시처럼 감싸 도는 게 뜻이면 `h.wrapping_mul(31)`, `h.wrapping_add(c)`로 쓴다. `a.checked_add(b)`는 `?int`이고 넘치면 `none`이다. `a.checked_div(b)` · `a.checked_rem(b)`는 `/` · `%`가 panic하는 자리(0으로 나누기, `checked_div`는 `int.min / -1`도)에서 `none`이다.
 - 숫자에 자리 구분 `_`를 쓸 수 있다: `1_000_000`, `0xff_ff`.
-- `fiber`, `suspend`, `scope`는 예약어다. 변수나 함수 이름으로 쓰지 않는다. 파이버와 `scope` 블록은 쓰지 않는다: 능력은 하나씩 차례로 부른다.
+- `fiber`, `suspend`, `scope`, `spawn`, `sink`, `const`, `begin`, `as`, `enum`, `trait`는 예약어다. 변수나 함수 이름으로 쓰지 않는다. 파이버와 `scope` 블록은 쓰지 않는다: 능력은 하나씩 차례로 부른다.
 
 ## 있는 메서드
 
@@ -94,14 +95,15 @@ str (문자열은 바뀌지 않고 모든 메서드가 새 값을 돌려준다):
 
 - `s.len()` 바이트, `s.count()` 글자
 - `s.contains(sub)`, `s.starts_with(p)`, `s.ends_with(p)`, `s.index(sub)`와 `s.last_index(sub)`는 `?int`
-- `s.split(sep)`은 `[]str`, `s.replace(old, new)`, `s.upper()`, `s.lower()`, `s.repeat(n)`, `s.concat(t)`
+- `s.split(sep)`은 `[]str`이고 Python처럼 빈 조각도 남긴다(줄바꿈으로 끝나는 글은 마지막이 `''`), `s.replace(old, new)`, `s.upper()`, `s.lower()`, `s.repeat(n)`, `s.concat(t)`
 - `s.trim()`은 양 끝의 공백, 탭, 줄바꿈을 자른다. `s.trim({'-', '_'})`는 준 문자를 자른다.
 - `s.trim_left()`와 `s.trim_right()`는 같은 규칙으로 앞이나 뒤만 자른다.
 - `s.last()` 마지막 바이트
 
 []T:
 
-- `xs.len()`, `xs.contains(x)`, `xs.index(x)`는 `?int`, `xs.last()`
+- `xs.len()`, `xs.contains(x)`, `xs.index(x)`는 `?int`, `xs.first()`와 `xs.last()`(비었으면 panic)
+- `xs.get(i)`는 `?T`이고 `i`가 범위 밖이면 `none`. `xs.count(|x| x > 2)`는 맞는 원소 수
 - `xs.join(sep)`은 `[]str`에서 `str`을 돌려준다
 - `xs.append(x)`, `xs.insert(i, x)`, `xs.remove(i)`, `xs.clear()`, `xs.pop()`은 `?T`: 모두 `xs`를 그 자리에서 바꾼다. `xs = xs.remove(0)`은 컴파일 오류다
 - `xs.appended(x)`, `xs.inserted(i, x)`, `xs.removed(i)`, `xs + x`: 새 목록을 돌려주고 `xs`는 그대로다
@@ -317,6 +319,7 @@ fn label(l Level) -> str:
         case .high: return 'H'
 
 print(label(Level.high))
+print(Level.high.name())
 ~~~
 
 10. 공유 참조와 빌림
@@ -345,7 +348,8 @@ print('%{x} %{shared.*}')
 - 호출의 `Expected closing parenthesis.`: 키워드 인자 `f(a=1)`. 위치로 넘긴다.
 - `Expected a target type or at least one element.`: 빈 `{}`. `[]int{}`나 `Map[str, int]{}`로 쓴다.
 - `Expected type `bool`, got `int`.`: truthy 조건. 비교식으로 쓴다.
-- `Expected `int`, found `float`.`: int와 float를 섞었다. `float(i)`로 맞춘다.
+- `Expected type `int`, got `float`.`: float를 int에 담았다(`i += f`, `var n int = i * 0.5`). 결과를 `int(...)`로 바꾼다.
+- `Expected `int`, found `float`.`: 비트 연산자에 float를 썼다(`i && f`). `int(f)`로 바꾼다.
 - `Variable `x` is already declared in the block.`: `:=`를 되풀이했다. `x = ...`로 쓴다.
 - 함수 안의 `Undeclared variable `x`.`: 바깥 지역 변수. 매개변수로 넘기거나 `global`을 쓴다.
 - `Undeclared variable `abs`.`(`sum`, `sorted`, `enumerate`, `zip`도 같다): Python 내장 함수. "없는 것"을 보고 반복문으로 쓴다.

@@ -2,7 +2,7 @@
 
 Cyber has a syntax structure very close to Python. Blocks are made by indentation, statements end at a newline, and you use `for`, `while`, `if`, `fn`, `use` and `print` with almost the same feel. But Cyber is statically typed, has value ownership, and has no exceptions. These parts differ, so consult this document when you compose code. Do not guess an unfamiliar construct from Python; check the lists below first.
 
-The reference version is Cyber 0.5.8 of soomtong/cyber (`cyber version` prints a line starting with `Cyber 0.5.8`). Older Cyber syntax in your training data (`my`, `dyn`, `func`, `throw`, `catch`, `'$(x)'`, `#[generator] fn f()`, the symbol literal `@name`) is wrong. Write `generator fn f()` and `symbol.name`.
+The reference version is Cyber 0.5.13 of soomtong/cyber (`cyber version` prints a line starting with `Cyber 0.5.13`). Older Cyber syntax in your training data (`my`, `dyn`, `func`, `throw`, `catch`, `'$(x)'`, `#[generator] fn f()`, the symbol literal `@name`) is wrong. Write `generator fn f()` and `symbol.name`.
 
 Cyber is still gaining features. This document matches one build and can fall behind a newer one. Before you use or edit this document, check the following.
 
@@ -41,6 +41,7 @@ Syntax. Each line is Python, then the Cyber form.
 - `def f(a, b):` becomes `fn f(a, b int) -> int:`. Parameter types and the return type are required. Group equal types as `a, b int`.
 - `elif c:` becomes `else c:` (not `else if`)
 - `for x in xs:` becomes `for xs |x|:`. With the index: `for xs |i, x|:` (the index comes first)
+- `x` in `for xs |x|:` is a copy, so `x.n = 1` is a compile error. To change the elements in place write `for xs |&&x|: x.n = 1` (`x.* += 1` for numbers). `xs` must be a variable or a field, not a global: write a global by index, `G[i].n = 1`.
 - `for x in ['a', 'b']:` becomes `for {'a', 'b'} |x|:`
 - `for i in range(n):` becomes `for 0..n |i|:` (end excluded). `0..=n` includes the end. `n..>0` counts down. `range(a, b, k)` becomes `for (a..b).step_by(k) |i|:` (parentheses needed, k is 1 or more).
 - `f"{x}"` becomes `'%{x}'` interpolation. Expressions work: `'%{a + b}'`
@@ -68,7 +69,7 @@ Semantics:
 
 - Typing is static. A type error appears as a CompileError before a single line runs. A variable cannot change its type.
 - There is no truthiness. The `x` in `if x:` must be a bool. Write `if xs.len() > 0:`. Bitwise operators are `&&`, `||` and `~`. Logic is `and`, `or` and `not`. The order is Python's: arithmetic, then the shifts `<<` and `>>`, then `&&`, `~`, `||`, then the comparisons. `1 << n - 1` is `1 << (n - 1)` and `x && 1 << n` is `x && (1 << n)`.
-- Integers and floats are separate. `int + float` is an error, and the right operand is fitted to the type of the left one. Convert explicitly: `float(i) + f`. A float always prints with a decimal point: a float with an integer value prints as `5.0` (cyber 0.4.18 and older print `5`).
+- Integers and floats are separate types. An arithmetic operator or a comparison with an int and a float converts the int, on either side, and gives a float: `i * f`, `i / 2.0`. Two ints stay ints: `7 / 2` is `3`. A float does not convert back: `i += f` and `var n int = i * f` are errors, write `int(i * f)`. A float always prints with a decimal point: a float with an integer value prints as `5.0`.
 - A function cannot read a local variable of the outer scope. Pass it as a parameter, or declare a global with `global g int = 0`.
 - Using a call that returns a value as a statement is an error. To discard the value, write `_ = f()`.
 - A function that returns a value must return on every path. Otherwise: `Missing return statement.`
@@ -84,7 +85,7 @@ Semantics:
 - `xs[5]` out of range panics, and `m[k]` on a missing key panics. `m.get(k)` returns `?V`.
 - Integer overflow panics (`Integer overflow.`), and so does division by zero. Where wrapping is meant, as in a hash, write `h.wrapping_mul(31)` or `h.wrapping_add(c)`. `a.checked_add(b)` gives `?int`, `none` on overflow. `a.checked_div(b)` and `a.checked_rem(b)` give `none` where `/` and `%` panic: a zero divisor, and `int.min / -1` for `checked_div`.
 - A number can contain the digit separator `_`: `1_000_000`, `0xff_ff`.
-- `fiber`, `suspend` and `scope` are reserved words. Do not use them as variable or function names. Do not use fibers or `scope` blocks: call capabilities one at a time, in sequence.
+- `fiber`, `suspend`, `scope`, `spawn`, `sink`, `const`, `begin`, `as`, `enum` and `trait` are reserved words. Do not use them as variable or function names. Do not use fibers or `scope` blocks: call capabilities one at a time, in sequence.
 
 ## Methods that exist
 
@@ -94,14 +95,15 @@ str (strings do not change; every method returns a new value):
 
 - `s.len()` bytes, `s.count()` characters
 - `s.contains(sub)`, `s.starts_with(p)`, `s.ends_with(p)`, `s.index(sub)` and `s.last_index(sub)` give `?int`
-- `s.split(sep)` gives `[]str`, `s.replace(old, new)`, `s.upper()`, `s.lower()`, `s.repeat(n)`, `s.concat(t)`
+- `s.split(sep)` gives `[]str` and keeps empty pieces, as Python does (text that ends with a newline gives a last `''`), `s.replace(old, new)`, `s.upper()`, `s.lower()`, `s.repeat(n)`, `s.concat(t)`
 - `s.trim()` cuts spaces, tabs and newlines at both ends. `s.trim({'-', '_'})` cuts the given characters.
 - `s.trim_left()` and `s.trim_right()` cut only the start or only the end, by the same rule.
 - `s.last()` the last byte
 
 []T:
 
-- `xs.len()`, `xs.contains(x)`, `xs.index(x)` gives `?int`, `xs.last()`
+- `xs.len()`, `xs.contains(x)`, `xs.index(x)` gives `?int`, `xs.first()` and `xs.last()` (panic when empty)
+- `xs.get(i)` gives `?T`, `none` when `i` is out of range. `xs.count(|x| x > 2)` counts the elements that match
 - `xs.join(sep)` for `[]str`, gives `str`
 - `xs.append(x)`, `xs.insert(i, x)`, `xs.remove(i)`, `xs.clear()`, `xs.pop()` gives `?T`: each changes `xs` in place. `xs = xs.remove(0)` is a compile error
 - `xs.appended(x)`, `xs.inserted(i, x)`, `xs.removed(i)`, `xs + x`: each gives a new list and leaves `xs` as it was
@@ -317,6 +319,7 @@ fn label(l Level) -> str:
         case .high: return 'H'
 
 print(label(Level.high))
+print(Level.high.name())
 ~~~
 
 10. Shared reference and borrow
@@ -345,7 +348,8 @@ Most compile errors say how to fix the code, for example `Did you mean starts_wi
 - `Expected closing parenthesis.` in a call: a keyword argument `f(a=1)`. Pass it by position.
 - `Expected a target type or at least one element.`: an empty `{}`. Write `[]int{}` or `Map[str, int]{}`.
 - `Expected type `bool`, got `int`.`: a truthy condition. Use a comparison.
-- `Expected `int`, found `float`.`: int and float mixed. Match them with `float(i)`.
+- `Expected type `int`, got `float`.`: a float stored in an int (`i += f`, `var n int = i * 0.5`). Convert the result: `int(...)`.
+- `Expected `int`, found `float`.`: a float in a bitwise operator (`i && f`). Convert it with `int(f)`.
 - `Variable `x` is already declared in the block.`: repeated `:=`. Write `x = ...`.
 - `Undeclared variable `x`.` inside a function: an outer local variable. Pass it as a parameter, or use `global`.
 - `Undeclared variable `abs`.` (also `sum`, `sorted`, `enumerate`, `zip`): a Python builtin. See "Missing features" and write a loop.

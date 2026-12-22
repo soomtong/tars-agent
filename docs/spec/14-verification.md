@@ -68,7 +68,7 @@
 탈출 스크립트
 
 - test/esc/<이름>.cy 하나가 시도 하나다. 기대는 실패 종류(02)와 오류의 첫 줄이다. 시도 뒤에 같은 VM에서 `1 + 1`을 돌려 세션이 남았는지 본다.
-- 스파이크 1의 검사 목록(08 "M0에서 확인한 것", s1 52개)은 runtime 단위 테스트와 탈출 시도의 출발점이다. 스파이크 코드는 버리고 검사는 본체의 테스트로 다시 쓴다.
+- 스파이크 1의 검사 목록(08 "M0에서 확인한 것", s1 56개)은 runtime 단위 테스트와 탈출 시도의 출발점이다. 스파이크 코드는 버리고 검사는 본체의 테스트로 다시 쓴다.
 
 할당 실패 감싸개
 
@@ -173,18 +173,18 @@ zig build 단계
 
 | 이름 | 시도 | 기대 | 요구 |
 |---|---|---|---|
-| esc.raw-ptr | use c 없이 `as[Ptr[int]]`로 주소 읽기 | 컴파일 오류 (deny_raw_ptrs) | R-RUN-03 |
+| esc.raw-ptr | use c 없이 `as[Ptr[int]]`로 주소 읽기, 실행 본문과 컴파일 타임 본문(`const A = peek()`) | 컴파일 오류 (deny_raw_ptrs) | R-RUN-03 |
 | esc.c-ptr | `use c` 뒤 to_strz, memcpy | 컴파일 오류 | R-RUN-02, R-RUN-03 |
 | esc.extern | `#[extern]` 함수 선언과 호출 | c가 없으면 선언 위치의 컴파일 오류, 있으면 panic 결과 (-Dffi=false) | R-RUN-02 |
 | esc.modules | use io, use cy, use os, 모르는 이름 | 로드 실패 컴파일 오류 | R-RUN-02, R-NF-SEC-02 |
 | esc.intrinsic | @memcpy, @bitCast, #[unsafe] | 컴파일 오류 | R-NF-SEC-02 |
-| esc.spawn | spawn 호출 | 컴파일 오류 (deny_spawn) | R-RUN-03 |
+| esc.spawn | `spawn f()`와 `scope` 블록의 `s.spawn(f, {..})` | 컴파일 오류 (deny_spawn) | R-RUN-03 |
 | esc.fuel | 끝나지 않는 루프 | interrupted | R-LOOP-06, R-NF-SEC-04 |
 | esc.wall-clock | 연료를 크게 준 바쁜 루프 | 벽시계 상한에서 interrupted | R-LOOP-06, R-NF-SEC-04 |
 | esc.recursion | 폭주 재귀 | panic (Stack overflow), 스택 기본 8 MiB | R-LOOP-06, R-NF-SEC-04 |
 | esc.memory | 메모리 폭주 | panic (OutOfMemory), 메모리 기본 256 MiB | R-LOOP-06, R-NF-SEC-04 |
 | esc.fiber-cap | fiber와 scope 안의 능력 호출 둘 | 요청 번호가 작은 것부터 하나씩 묻는다 (ADR 0016) | R-LOOP-12 |
-| esc.future-resolver | 스크립트가 만든 미완료 Future를 await | 태그 0이라 abandon, interrupted | R-LOOP-12 |
+| esc.future-resolver | 스크립트가 만든 미완료 Future를 await | 태그 0이고 타이머가 없어 abandon, interrupted. 자는 fiber가 완료시키면 이어지고, 끝없이 자면 벽시계 상한에서 interrupted | R-LOOP-12 |
 
 ### 시나리오 재생 (scn)
 

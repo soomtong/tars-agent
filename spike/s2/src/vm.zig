@@ -173,10 +173,15 @@ fn resetNote() []const u8 {
 }
 
 var g_gen = std.atomic.Value(u32).init(0);
+/// 벽시계가 울렸다. eval이 멈춘 동안의 interrupt 요청은 resume이 지우므로 대기 루프가 이 표시를 본다.
+var g_timed_out: std.atomic.Value(bool) = .init(false);
 fn timer(vm: ?*c.CLVM, gen: u32, ms: i64) void {
     var left = ms;
     while (left > 0 and g_gen.load(.monotonic) == gen) : (left -= 50) std.Io.sleep(g_io, .fromMilliseconds(50), .awake) catch {};
-    if (g_gen.load(.monotonic) == gen) c.cl_vm_interrupt(vm);
+    if (g_gen.load(.monotonic) == gen) {
+        g_timed_out.store(true, .monotonic);
+        c.cl_vm_interrupt(vm);
+    }
 }
 
 pub const RunResult = struct { text: []const u8, is_error: bool, kind: []const u8, calls: usize };
@@ -201,6 +206,7 @@ pub fn runCode(code: []const u8) RunResult {
     // 2. 상한을 걸고 실행.
     c.cl_vm_set_fuel(vm, 200_000_000);
     c.cl_vm_set_memory_limit(vm, @intCast(c.cl_vm_memory_used(vm) + (64 << 20)));
+    g_timed_out.store(false, .monotonic);
     const gen = g_gen.fetchAdd(1, .monotonic) + 1;
     const th = std.Thread.spawn(.{}, timer, .{ vm, gen, 30_000 }) catch unreachable;
     var res: c.CLEvalResult = undefined;
@@ -216,6 +222,15 @@ pub fn runCode(code: []const u8) RunResult {
             if (pick == null or tag < c.cl_future_tag(pick)) pick = f;
         }
         if (pick == null) {
+            // 스크립트가 만든 Future다. 자는 fiber가 완료시킬 수 있으면 그 타이머까지 기다렸다 잇는다 (cyber 0.5.10).
+            const next = c.cl_vm_next_timer(vm);
+            if (next >= 0 and !g_timed_out.load(.monotonic)) {
+                c.cl_vm_wait(vm, @min(next, 50 * std.time.ns_per_ms));
+                if (!g_timed_out.load(.monotonic)) {
+                    code_r = c.cl_vm_resume(vm, &res);
+                    continue;
+                }
+            }
             c.cl_vm_abandon(vm);
             code_r = c.CL_ERROR_INTERRUPT;
             break;

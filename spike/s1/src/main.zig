@@ -230,6 +230,8 @@ const Policy = struct {
 };
 var g_asked: std.ArrayList(u64) = .empty; // 승인을 물은 요청 번호의 순서
 var g_abandoned_foreign = false;
+/// 벽시계가 울렸다. eval이 멈춘 동안의 interrupt 요청은 resume이 지우므로 대기 루프가 이 표시를 본다.
+var g_timed_out: std.atomic.Value(bool) = .init(false);
 
 const Outcome = struct { code: c.CLResultCode, awaits: usize };
 
@@ -251,6 +253,7 @@ fn run(vm: ?*c.CLVM, src: []const u8, policy: Policy) Outcome {
     g_out.clearRetainingCapacity();
     g_asked.clearRetainingCapacity();
     g_abandoned_foreign = false;
+    g_timed_out.store(false, .monotonic);
     clearRequests();
     var res: c.CLEvalResult = undefined;
     var code = c.cl_vm_evalx(vm, B("main"), B(src), evalConfig(), &res);
@@ -272,7 +275,16 @@ fn run(vm: ?*c.CLVM, src: []const u8, policy: Policy) Outcome {
             }
         }
         if (pick == null) {
-            // 스크립트가 직접 만든 Future다. 호스트는 완료시킬 수 없으므로 버린다.
+            // 스크립트가 직접 만든 Future다. 자는 fiber가 완료시킬 수 있으면 그 타이머까지 기다렸다 잇는다 (cyber 0.5.10).
+            const next = c.cl_vm_next_timer(vm);
+            if (next >= 0 and !g_timed_out.load(.monotonic)) {
+                c.cl_vm_wait(vm, @min(next, 50 * std.time.ns_per_ms));
+                if (!g_timed_out.load(.monotonic)) {
+                    code = c.cl_vm_resume(vm, &res);
+                    continue;
+                }
+            }
+            // 타이머가 없으면 아무도 완료시킬 수 없으므로 버린다.
             g_abandoned_foreign = true;
             c.cl_vm_abandon(vm);
             code = c.CL_ERROR_INTERRUPT;
@@ -342,6 +354,7 @@ fn codeName(code: c.CLResultCode) []const u8 {
 
 fn timerThread(vm: ?*c.CLVM, ms: i64) void {
     std.Io.sleep(g_io, .fromMilliseconds(ms), .awake) catch {};
+    g_timed_out.store(true, .monotonic);
     c.cl_vm_interrupt(vm);
 }
 
@@ -609,6 +622,40 @@ pub fn main(init: std.process.Init) !void {
             \\
         , .{});
         check("3e. 스크립트가 만든 미완료 Future(태그 0)는 버린다", (r6.code == c.CL_ERROR_INTERRUPT and g_abandoned_foreign) or r6.code == c.CL_ERROR_COMPILE, "code={s} foreign={} | {s}", .{ codeName(r6.code), g_abandoned_foreign, if (r6.code == c.CL_ERROR_COMPILE) firstLine(errorSummary(vm)) else "" });
+        // 자는 fiber가 스크립트의 Future를 완료시킨다. 태그 0이라고 바로 버리면 맞는 스크립트가 끊긴다.
+        const r6t = run(vm,
+            \\use time
+            \\fn finish(r FutureResolver[int]):
+            \\    time.sleep(time.millis(20))
+            \\    r.complete(7)
+            \\fn show(f Future[int]):
+            \\    print(f.await())
+            \\rt := FutureResolver.new(int)
+            \\scope |s|:
+            \\    s.start(show, {rt.future()})
+            \\    s.start(finish, {rt})
+            \\
+        , .{});
+        check("3e2. 자는 fiber가 완료시킬 Future(태그 0)는 타이머까지 기다렸다 잇는다", r6t.code == c.CL_SUCCESS and std.mem.eql(u8, g_out.items, "7\n"), "code={s} 멈춤={d} 출력={s}", .{ codeName(r6t.code), r6t.awaits, std.mem.trim(u8, g_out.items, "\n") });
+        // 완료되지 않을 Future와 끝없이 자는 fiber. 벽시계가 대기 중에 울려도 끊는다.
+        const t6 = nowMs();
+        const th6 = std.Thread.spawn(.{}, timerThread, .{ vm, 200 }) catch unreachable;
+        const r6w = run(vm,
+            \\use time
+            \\fn naps():
+            \\    while true:
+            \\        time.sleep(time.millis(10))
+            \\fn stuck(f Future[int]):
+            \\    print(f.await())
+            \\rw := FutureResolver.new(int)
+            \\scope |s|:
+            \\    s.start(stuck, {rw.future()})
+            \\    s.start(naps, {})
+            \\
+        , .{});
+        th6.join();
+        const dt6 = nowMs() - t6;
+        check("3e3. 타이머를 기다리는 중의 벽시계도 끊는다", r6w.code == c.CL_ERROR_INTERRUPT and dt6 >= 190 and dt6 < 2000, "code={s} {d}ms 뒤 (타이머 200ms) | {s}", .{ codeName(r6w.code), dt6, firstLine(errorSummary(vm)) });
 
         const live = c.cl_thread_count_objects(c.cl_vm_main_thread(vm));
         check("3f. 승인 흐름 뒤 살아 있는 객체 수", true, "live objects={d} (persist_main의 선언과 지역 변수가 남아 있을 수 있다)", .{live});
@@ -956,6 +1003,9 @@ pub fn main(init: std.process.Init) !void {
         check("7b. use os: 라이브러리에 없는 모듈", r2.code == c.CL_ERROR_COMPILE, "code={s} | {s}", .{ codeName(r2.code), firstLine(errorSummary(vm)) });
         const r3 = run(vm, "p := Ptr[int](0)\nprint(p.*)\n", .{});
         check("7c. deny_raw_ptrs: 스크립트의 raw 포인터는 컴파일 오류", r3.code == c.CL_ERROR_COMPILE, "code={s} | {s}", .{ codeName(r3.code), firstLine(errorSummary(vm)) });
+        // 컴파일 타임에 평가되는 본문. 0.5.10까지는 검사를 건너뛰어 검증만으로 호스트 프로세스가 세그폴트했다 (cyber 0.5.11에서 고침).
+        const v3c = c.cl_vm_validate(vm, B("fn peek() -> int:\n    return (as[Ptr[int]] 4096).*\nconst PEEK = peek()\nprint(PEEK)\n"));
+        check("7c2. deny_raw_ptrs: 컴파일 타임 본문의 raw 포인터도 컴파일 오류", v3c == c.CL_ERROR_COMPILE, "검증={s} | {s}", .{ codeName(v3c), firstLine(errorSummary(vm)) });
         const r4 = run(vm, "use fs\nprint(fs.read('/tmp/tars-agent-s1/in.txt')!.len())\n", .{});
         check("7d. deny_raw_ptrs와 호스트 모듈 선언이 함께 동작한다", r4.code == c.CL_SUCCESS, "code={s} 출력={s} | {s}", .{ codeName(r4.code), std.mem.trim(u8, g_out.items, "\n"), if (r4.code != c.CL_SUCCESS) firstLine(errorSummary(vm)) else "" });
         const r5 = run(vm, "x := @bitCast(int, 1.5)\nprint(x)\n", .{});
@@ -973,6 +1023,8 @@ pub fn main(init: std.process.Init) !void {
         defer c.cl_vm_deinit(vm_fresh);
         const v6b = c.cl_vm_validate(vm_fresh, B("fn work(n int) -> int:\n    return n * 2\nf := spawn work(21)\n"));
         check("7f. deny_spawn: eval과 검증에서 spawn은 컴파일 오류", r6.code == c.CL_ERROR_COMPILE and v6 == c.CL_ERROR_COMPILE, "eval={s} 검증={s} (eval 전의 새 VM에서 검증={s}) | {s}", .{ codeName(r6.code), codeName(v6), codeName(v6b), msg6 });
+        const r6s = run(vm, "fn work2(n int) -> int:\n    return n * 2\nscope |s|:\n    f := s.spawn(work2, {21})\n    print(f.await())\n", .{});
+        check("7f2. deny_spawn: scope 블록의 s.spawn도 컴파일 오류 (cyber 0.5.13)", r6s.code == c.CL_ERROR_COMPILE and std.mem.indexOf(u8, errorSummary(vm), "deny_spawn") != null, "code={s} | {s}", .{ codeName(r6s.code), firstLine(errorSummary(vm)) });
         const r7 = run(vm, "use io\nprint(1)\n", .{});
         check("7g. use io: 기본 로더가 주는 모듈 (관찰)", true, "code={s} | {s}", .{ codeName(r7.code), if (r7.code != c.CL_SUCCESS) firstLine(errorSummary(vm)) else "로드됨" });
         // c가 실리지 않은 VM에서 extern 선언. 0.4.13 릴리스는 검증 중에 세그폴트였다 (cyber 23ac9045에서 고침).

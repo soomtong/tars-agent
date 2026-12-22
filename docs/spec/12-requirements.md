@@ -43,7 +43,7 @@
 | R-LOOP-09 | panic과 interrupted 뒤에는 최상위 변수가 사라졌다고 알리고, cl_vm_reset_pending이 참이면 머리말을 다시 돌리고 세션 reset을 알린다 | 02 실패는 모두 결과, ADR 0017 추천 3 | M1 | scn.panic-reset-notice, scn.vm-reset-pending |
 | R-LOOP-10 | 한도: 턴당 스텝(기본 50), 같은 코드의 같은 오류 3회 경고, 5회 턴 종료(crashed 포함) | 02 한도, ADR 0021 결정 1 | M1 | scn.step-limit, scn.repeated-error |
 | R-LOOP-11 | 제공자 오류: 재시도할 오류는 지수 백오프로 재시도하고(기본 5회, retry-after) 상한을 넘으면 턴을 끝낸다. 요청 오류는 재시도하지 않는다. 컨텍스트 초과는 컴팩션 한 번 | 02 제공자 오류, 10, ADR 0030 | M1 | scn.provider-retry, scn.provider-request-error, scn.context-overflow, fake.retry-http, live.probes |
-| R-LOOP-12 | 승인 대기는 VM 밖에서 한다: CL_AWAIT로 돌아오면 요청 번호가 가장 작은 우리 요청 하나를 묻고 완료한 뒤 resume, 거부는 error.Denied, 취소는 abandon, 우리 요청이 없으면 abandon | 02 절차 4, ADR 0011, 0016 | M3 | scn.approval-await, scn.approval-concurrent, esc.fiber-cap, esc.future-resolver, G-M3 |
+| R-LOOP-12 | 승인 대기는 VM 밖에서 한다: CL_AWAIT로 돌아오면 요청 번호가 가장 작은 우리 요청 하나를 묻고 완료한 뒤 resume, 거부는 error.Denied, 취소는 abandon, 우리 요청이 없으면 자는 fiber의 타이머까지 기다렸다 잇고 타이머도 없으면 abandon | 02 절차 4, ADR 0011, 0016 | M3 | scn.approval-await, scn.approval-concurrent, esc.fiber-cap, esc.future-resolver, G-M3 |
 | R-LOOP-13 | 인터럽트(Esc, Ctrl-C 한 번)는 스트림을 끊거나 cl_vm_interrupt와 취소 플래그를 세운다. 끊긴 tool_call은 interrupted 결과로 짝을 맞춘다 | 02 인터럽트 | M3 | scn.interrupt, fake.stream-abort, G-M3 |
 | R-LOOP-14 | 실행 중 입력(steering)은 큐에 들어가 스텝마다 하나씩 tool_result 뒤에 붙고, 턴 끝에 남은 것은 다음 턴, 인터럽트 때는 입력 줄로 돌아간다 | 02 실행 중 입력, ADR 0021 결정 7 | M3 | scn.steering |
 | R-LOOP-15 | 기록 순서: 코드는 실행 전, 능력 호출은 호출마다, 결과는 실행 뒤 | 02 절차 끝 | M1 | scn.record-order |
