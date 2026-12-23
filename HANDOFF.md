@@ -1,10 +1,16 @@
-# HANDOFF: cyber 0.5.13으로 옮김 (2026-12-22)
+# HANDOFF: cyber 0.5.15로 옮김 (2026-12-24)
 
 ## 목표
 
 tars-linux용 내장 AI 코딩 에이전트 tars-agent. 본보기는 Claude Code이고, 다른 점은 모델이 JSON 도구 호출 대신 Cyber 스크립트를 써서 실행하는 CodeAct 방식이라는 것이다. 호스트는 Zig 0.17.1, 런타임은 libcyber(soomtong/cyber) 정적 링크. 본체 코드는 아직 없다. 버릴 스파이크 코드가 spike/에 있다.
 
-이번 세션(2026-12-22, cyber 저장소 쪽 세션이 대신 함, 사용자: "update tars-agent to cyber 0.5.13"): cyber 0.5.13으로 옮김.
+이번 세션(2026-12-24, cyber 저장소 쪽 세션이 대신 함, 사용자: "apply this revision 0.5.15 into tars-agent too"): cyber 0.5.15로 옮김.
+- 두 스파이크의 의존을 태그 `0.5.15`(`5df9bb7d`)로 올렸다. s1 56개 통과, s2 빌드(제공자를 부르는 실행은 하지 않았다), x86_64 교차 빌드(s1, s2, 임시 경로에). 호스트 코드는 바꾸지 않았다: cyber.h는 `CLSpan`과 `cl_thread_span`이 더해졌을 뿐이다.
+- 안내 두 판: 코드 블록 22개가 CLI(릴리스 커밋에서 빌드한 것)와 세션에서 통과. agent-guide.md 13개는 CLI에서 모두, 세션에서 최상위 빌림 조각 하나를 빼고 통과. 오류 표를 항목마다 탐침해 낡은 두 줄을 고치고, 숫자 리터럴 식 · 전역과 panic · `s.split()` · 여러 case를 더했다. 영문판 26,522바이트.
+- libcyber.a arm64 4,525,192바이트, x86_64 5,344,918바이트. CodeAct 비교는 다시 돌리지 않았다(최신 회차 0.4.18).
+- 설치된 `/usr/local/bin/cyber`의 버전은 바꾸지 않았다.
+
+앞선 세션(2026-12-22, cyber 저장소 쪽 세션이 대신 함, 사용자: "update tars-agent to cyber 0.5.13"): cyber 0.5.13으로 옮김.
 - 두 스파이크의 의존을 0.5.8에서 태그 `0.5.13`(`adade453`)으로 올렸다. s1 56개 통과(새 검사 3e2, 3e3, 7c2, 7f2), s2 빌드(제공자를 부르는 실행은 하지 않았다), x86_64 교차 빌드(s1, s2, 임시 경로에).
 - 호스트 결함 하나를 고쳤다(s1, s2의 대기 루프): 태그 0인 Future를 바로 abandon해, 자는 fiber가 완료시킬 맞는 스크립트를 끊었다. `cl_vm_next_timer`가 -1일 때만 버리고, 아니면 `cl_vm_wait` 뒤 resume한다. 본체도 이 규칙을 따른다(08, 14).
 - 안내 두 판: 0.5.13으로 항목마다 탐침했다. "`int + float`는 오류"가 틀려 고쳤고(섞으면 float), `for xs |&&x|`, `first` · `get` · `count`, enum `name()`, 예약어, `split`의 빈 조각을 더했다. 영문판 25,878바이트. 코드 블록 22개는 CLI와 세션에서, agent-guide.md 12개는 CLI에서 모두, 세션에서 정렬 조각 하나를 빼고 통과.

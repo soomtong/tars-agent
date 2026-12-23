@@ -2,7 +2,7 @@
 
 Cyber는 Python과 아주 비슷한 문법 구조를 가진다. 들여쓰기로 블록을 만들고, 줄바꿈으로 문장을 끝내고, `for`, `while`, `if`, `fn`, `use`, `print`를 거의 같은 감각으로 쓴다. 하지만 정적 타입이고 값 소유권이 있고 예외가 없다. 이런 부분들이 다르니까 코드를 구성할 때 본 문서를 참고한다. 모르는 문법은 Python 문법으로 추측하지 말고 아래 목록을 먼저 본다.
 
-기준 버전은 soomtong/cyber의 Cyber 0.5.13이다 (`cyber version`이 `Cyber 0.5.13`으로 시작하는 줄을 찍는다). 학습 데이터에 있는 옛 Cyber 문법(`my`, `dyn`, `func`, `throw`, `catch`, `'$(x)'`, `#[generator] fn f()`, symbol 리터럴 `@name`)은 틀렸다. `generator fn f()`와 `symbol.name`으로 쓴다.
+기준 버전은 soomtong/cyber의 Cyber 0.5.15이다 (`cyber version`이 `Cyber 0.5.15`으로 시작하는 줄을 찍는다). 학습 데이터에 있는 옛 Cyber 문법(`my`, `dyn`, `func`, `throw`, `catch`, `'$(x)'`, `#[generator] fn f()`, symbol 리터럴 `@name`)은 틀렸다. `generator fn f()`와 `symbol.name`으로 쓴다.
 
 Cyber는 지금도 기능이 계속 추가되고 있다. 이 문서는 한 빌드에 맞춘 것이므로 더 새 빌드와 어긋날 수 있다. 문서를 사용하거나 고치기 전에 아래를 확인한다.
 
@@ -69,8 +69,8 @@ Cyber는 지금도 기능이 계속 추가되고 있다. 이 문서는 한 빌�
 
 - 정적 타입이다. 타입 오류는 한 줄도 실행되기 전에 CompileError로 나온다. 변수의 타입은 바뀌지 않는다.
 - truthiness가 없다. `if x:`의 x는 bool이어야 한다. `if xs.len() > 0:`처럼 쓴다. 비트 연산은 `&&`, `||`, `~`. 논리는 `and`, `or`, `not`. 우선순위는 Python과 같다: 산술, 시프트 `<<` `>>`, `&&`, `~`, `||`, 비교 순. `1 << n - 1`은 `1 << (n - 1)`, `x && 1 << n`은 `x && (1 << n)`.
-- 정수와 실수는 다른 타입이다. int와 float의 산술 · 비교는 어느 쪽이든 int를 바꿔 float를 준다: `i * f`, `i / 2.0`. int끼리는 int다: `7 / 2`는 `3`. float는 거꾸로 바뀌지 않는다: `i += f`와 `var n int = i * f`는 오류이고 `int(i * f)`로 쓴다. 실수는 항상 소수점과 함께 찍힌다. 정수 값의 실수는 `5.0`으로 찍힌다.
-- 함수는 바깥 스코프의 지역 변수를 읽지 못한다. 매개변수로 넘기거나 `global g int = 0`으로 전역을 선언한다.
+- 정수와 실수는 다른 타입이다. int와 float의 산술 · 비교는 어느 쪽이든 int를 바꿔 float를 준다: `i * f`, `i / 2.0`. int끼리는 int다: `7 / 2`는 `3`. 숫자 리터럴만의 식은 담기는 곳의 타입으로 계산한다: `var a float = 7 / 2`는 `3.5`, `7 / 2 + 1.0`은 `4.5`다. int 변수가 섞이면(`7 / 2 + i / 2`) int로 나눈다. 실수 나눗셈은 `7.0 / 2`로 쓴다. float는 거꾸로 바뀌지 않는다: `i += f`와 `var n int = i * f`는 오류이고 `int(i * f)`로 쓴다. 실수는 항상 소수점과 함께 찍힌다. 정수 값의 실수는 `5.0`으로 찍힌다.
+- 함수는 바깥 스코프의 지역 변수를 읽지 못한다. 매개변수로 넘기거나 `global g int = 0`으로 전역을 선언한다. 전역 리스트 · str · Map은 다음 실행까지 값을 지키지만 panic이 나면 해제된다. 그때는 전역과 그것을 쓰는 함수를 다시 선언한다.
 - 값을 돌려주는 호출을 문장으로 쓰면 오류다. 버리려면 `_ = f()`.
 - 값을 돌려주는 함수는 모든 경로에서 return해야 한다. 아니면 `Missing return statement.`
 - 기본값 매개변수와 키워드 인자가 없다. 오버로드로 대신한다.
@@ -95,7 +95,7 @@ str (문자열은 바뀌지 않고 모든 메서드가 새 값을 돌려준다):
 
 - `s.len()` 바이트, `s.count()` 글자
 - `s.contains(sub)`, `s.starts_with(p)`, `s.ends_with(p)`, `s.index(sub)`와 `s.last_index(sub)`는 `?int`
-- `s.split(sep)`은 `[]str`이고 Python처럼 빈 조각도 남긴다(줄바꿈으로 끝나는 글은 마지막이 `''`), `s.replace(old, new)`, `s.upper()`, `s.lower()`, `s.repeat(n)`, `s.concat(t)`
+- `s.split(sep)`은 `[]str`이고 Python처럼 빈 조각도 남긴다(줄바꿈으로 끝나는 글은 마지막이 `''`), `s.split()`은 공백으로 나누고 빈 조각을 버린다, `s.replace(old, new)`, `s.upper()`, `s.lower()`, `s.repeat(n)`, `s.concat(t)`
 - `s.trim()`은 양 끝의 공백, 탭, 줄바꿈을 자른다. `s.trim({'-', '_'})`는 준 문자를 자른다.
 - `s.trim_left()`와 `s.trim_right()`는 같은 규칙으로 앞이나 뒤만 자른다.
 - `s.last()` 마지막 바이트
@@ -306,7 +306,7 @@ else |e|:
     print('bad input: %{e}')
 ~~~
 
-9. enum과 switch (모든 경우를 다루면 else가 필요 없다)
+9. enum과 switch (모든 경우를 다루면 else가 필요 없고, `case .low, .high:`로 여럿을 한 번에 받는다)
 
 ~~~cy
 type Level enum:
@@ -341,7 +341,7 @@ print('%{x} %{shared.*}')
 
 대부분의 컴파일 오류는 고치는 법을 말한다. 예: `Did you mean starts_with?`, `Write else cond:, not else if cond:`, `Unwrap it with ! first`. 그대로 따른다. 아래 오류는 그렇지 않아서 원인과 고치는 법을 여기 적는다. 줄마다 오류의 첫 줄이다.
 
-- `Expected end of line or file. Got ...`: `def`, `class`, `lambda x:`, 세미콜론. Cyber 문법으로 다시 쓴다.
+- `Expected end of line or file. Got ...`: `lambda x:`, 세미콜론. Cyber 문법으로 다시 쓴다.
 - `Expected right operand.`: `i++`, `10 // 3`, `//` 주석. `i += 1`, `/`, `--`로 쓴다.
 - `Expected `]`.`: 리스트 컴프리헨션. 덧붙이는 `for` 반복문으로 쓴다.
 - 함수 선언의 `Expected `,`.`: 기본값 매개변수. 빼고 오버로드를 더한다.
@@ -350,6 +350,7 @@ print('%{x} %{shared.*}')
 - `Expected type `bool`, got `int`.`: truthy 조건. 비교식으로 쓴다.
 - `Expected type `int`, got `float`.`: float를 int에 담았다(`i += f`, `var n int = i * 0.5`). 결과를 `int(...)`로 바꾼다.
 - `Expected `int`, found `float`.`: 비트 연산자에 float를 썼다(`i && f`). `int(f)`로 바꾼다.
+- `Integer literal does not fit the target type.`: `byte`에 들어가지 않는 큰 수나 음수다(`s[i] + 300`, `s[i] + -2`). `int(s[i]) + 300`이나 `s[i] - 2`로 쓴다.
 - `Variable `x` is already declared in the block.`: `:=`를 되풀이했다. `x = ...`로 쓴다.
 - 함수 안의 `Undeclared variable `x`.`: 바깥 지역 변수. 매개변수로 넘기거나 `global`을 쓴다.
 - `Undeclared variable `abs`.`(`sum`, `sorted`, `enumerate`, `zip`도 같다): Python 내장 함수. "없는 것"을 보고 반복문으로 쓴다.
@@ -362,6 +363,6 @@ print('%{x} %{shared.*}')
 - `Missing return statement.`: return이 없는 경로가 있다. 끝에 return을 더한다.
 - ``fn` declarations are not allowed here.`: 블록 안의 함수. 최상위에서 선언한다.
 
-실행 중 panic: `Out of bounds index: -1`은 음수 인덱스(`xs.last()`를 쓴다), 슬라이스의 `OutOfBounds`는 음수이거나 너무 큰 경계, `MissingKey`는 없는 키의 `m[k]`다(`m.get(k)`를 쓴다).
+실행 중 panic: `Out of bounds index: -1`은 음수 인덱스(`xs.last()`를 쓴다), 슬라이스의 `OutOfBounds`(또는 `Out of bounds index: 5`)는 음수이거나 너무 큰 경계, `MissingKey`는 없는 키의 `m[k]`다(`m.get(k)`를 쓴다).
 
 템플릿 안에서 난 오류는 내 코드 대신 표준 모듈의 줄(모듈 이름과 줄, 예: `core:196:5`)을 가리킬 수 있다. 호출식을 직접 확인한다.

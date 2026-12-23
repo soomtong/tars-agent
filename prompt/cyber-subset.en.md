@@ -2,7 +2,7 @@
 
 Cyber has a syntax structure very close to Python. Blocks are made by indentation, statements end at a newline, and you use `for`, `while`, `if`, `fn`, `use` and `print` with almost the same feel. But Cyber is statically typed, has value ownership, and has no exceptions. These parts differ, so consult this document when you compose code. Do not guess an unfamiliar construct from Python; check the lists below first.
 
-The reference version is Cyber 0.5.13 of soomtong/cyber (`cyber version` prints a line starting with `Cyber 0.5.13`). Older Cyber syntax in your training data (`my`, `dyn`, `func`, `throw`, `catch`, `'$(x)'`, `#[generator] fn f()`, the symbol literal `@name`) is wrong. Write `generator fn f()` and `symbol.name`.
+The reference version is Cyber 0.5.15 of soomtong/cyber (`cyber version` prints a line starting with `Cyber 0.5.15`). Older Cyber syntax in your training data (`my`, `dyn`, `func`, `throw`, `catch`, `'$(x)'`, `#[generator] fn f()`, the symbol literal `@name`) is wrong. Write `generator fn f()` and `symbol.name`.
 
 Cyber is still gaining features. This document matches one build and can fall behind a newer one. Before you use or edit this document, check the following.
 
@@ -69,8 +69,8 @@ Semantics:
 
 - Typing is static. A type error appears as a CompileError before a single line runs. A variable cannot change its type.
 - There is no truthiness. The `x` in `if x:` must be a bool. Write `if xs.len() > 0:`. Bitwise operators are `&&`, `||` and `~`. Logic is `and`, `or` and `not`. The order is Python's: arithmetic, then the shifts `<<` and `>>`, then `&&`, `~`, `||`, then the comparisons. `1 << n - 1` is `1 << (n - 1)` and `x && 1 << n` is `x && (1 << n)`.
-- Integers and floats are separate types. An arithmetic operator or a comparison with an int and a float converts the int, on either side, and gives a float: `i * f`, `i / 2.0`. Two ints stay ints: `7 / 2` is `3`. A float does not convert back: `i += f` and `var n int = i * f` are errors, write `int(i * f)`. A float always prints with a decimal point: a float with an integer value prints as `5.0`.
-- A function cannot read a local variable of the outer scope. Pass it as a parameter, or declare a global with `global g int = 0`.
+- Integers and floats are separate types. An arithmetic operator or a comparison with an int and a float converts the int, on either side, and gives a float: `i * f`, `i / 2.0`. Two ints stay ints: `7 / 2` is `3`. An expression of number literals only takes the type it goes to: `var a float = 7 / 2` is `3.5` and `7 / 2 + 1.0` is `4.5`, but with an int variable in it (`7 / 2 + i / 2`) the ints divide as ints. Write `7.0 / 2` for a float division. A float does not convert back: `i += f` and `var n int = i * f` are errors, write `int(i * f)`. A float always prints with a decimal point: a float with an integer value prints as `5.0`.
+- A function cannot read a local variable of the outer scope. Pass it as a parameter, or declare a global with `global g int = 0`. A global list, str or Map keeps its value between runs, but a panic frees it: declare it again, and the functions that use it.
 - Using a call that returns a value as a statement is an error. To discard the value, write `_ = f()`.
 - A function that returns a value must return on every path. Otherwise: `Missing return statement.`
 - There are no default parameter values and no keyword arguments. Use overloading.
@@ -95,7 +95,7 @@ str (strings do not change; every method returns a new value):
 
 - `s.len()` bytes, `s.count()` characters
 - `s.contains(sub)`, `s.starts_with(p)`, `s.ends_with(p)`, `s.index(sub)` and `s.last_index(sub)` give `?int`
-- `s.split(sep)` gives `[]str` and keeps empty pieces, as Python does (text that ends with a newline gives a last `''`), `s.replace(old, new)`, `s.upper()`, `s.lower()`, `s.repeat(n)`, `s.concat(t)`
+- `s.split(sep)` gives `[]str` and keeps empty pieces, as Python does (text that ends with a newline gives a last `''`), `s.split()` splits on whitespace and drops empty pieces, `s.replace(old, new)`, `s.upper()`, `s.lower()`, `s.repeat(n)`, `s.concat(t)`
 - `s.trim()` cuts spaces, tabs and newlines at both ends. `s.trim({'-', '_'})` cuts the given characters.
 - `s.trim_left()` and `s.trim_right()` cut only the start or only the end, by the same rule.
 - `s.last()` the last byte
@@ -306,7 +306,7 @@ else |e|:
     print('bad input: %{e}')
 ~~~
 
-9. enum and switch (no else needed when every case is covered)
+9. enum and switch (no else needed when every case is covered, and `case .low, .high:` takes several)
 
 ~~~cy
 type Level enum:
@@ -341,7 +341,7 @@ print('%{x} %{shared.*}')
 
 Most compile errors say how to fix the code, for example `Did you mean starts_with?`, `Write else cond:, not else if cond:`, `Unwrap it with ! first`. Follow those. The errors below do not, so the cause and the fix are given here. Each line is the first line of the error.
 
-- `Expected end of line or file. Got ...`: `def`, `class`, `lambda x:`, a semicolon. Rewrite in Cyber syntax.
+- `Expected end of line or file. Got ...`: `lambda x:`, a semicolon. Rewrite in Cyber syntax.
 - `Expected right operand.`: `i++`, `10 // 3`, a `//` comment. Write `i += 1`, `/`, `--`.
 - `Expected `]`.`: a list comprehension. Write a `for` loop that appends.
 - `Expected `,`.` in a function declaration: a default parameter value. Remove it and add an overload.
@@ -350,6 +350,7 @@ Most compile errors say how to fix the code, for example `Did you mean starts_wi
 - `Expected type `bool`, got `int`.`: a truthy condition. Use a comparison.
 - `Expected type `int`, got `float`.`: a float stored in an int (`i += f`, `var n int = i * 0.5`). Convert the result: `int(...)`.
 - `Expected `int`, found `float`.`: a float in a bitwise operator (`i && f`). Convert it with `int(f)`.
+- `Integer literal does not fit the target type.`: a number too large or negative for a `byte`, as in `s[i] + 300` or `s[i] + -2`. Write `int(s[i]) + 300`, or `s[i] - 2`.
 - `Variable `x` is already declared in the block.`: repeated `:=`. Write `x = ...`.
 - `Undeclared variable `x`.` inside a function: an outer local variable. Pass it as a parameter, or use `global`.
 - `Undeclared variable `abs`.` (also `sum`, `sorted`, `enumerate`, `zip`): a Python builtin. See "Missing features" and write a loop.
@@ -364,6 +365,6 @@ Most compile errors say how to fix the code, for example `Did you mean starts_wi
 - `Missing return statement.`: some path has no return. Add a return at the end.
 - ``fn` declarations are not allowed here.`: a function inside a block. Declare it at the top level.
 
-Runtime panics: `Out of bounds index: -1` is a negative index (use `xs.last()`), `OutOfBounds` on a slice is a negative or too large bound, and `MissingKey` is `m[k]` on a missing key (use `m.get(k)`).
+Runtime panics: `Out of bounds index: -1` is a negative index (use `xs.last()`), `OutOfBounds` (or `Out of bounds index: 5`) on a slice is a negative or too large bound, and `MissingKey` is `m[k]` on a missing key (use `m.get(k)`).
 
 An error raised inside a template can point to a line of a standard module (the module name and line, such as `core:196:5`) instead of your code. Check the call expression yourself.
