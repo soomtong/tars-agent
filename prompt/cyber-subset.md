@@ -2,7 +2,7 @@
 
 Cyber는 Python과 아주 비슷한 문법 구조를 가진다. 들여쓰기로 블록을 만들고, 줄바꿈으로 문장을 끝내고, `for`, `while`, `if`, `fn`, `use`, `print`를 거의 같은 감각으로 쓴다. 하지만 정적 타입이고 값 소유권이 있고 예외가 없다. 이런 부분들이 다르니까 코드를 구성할 때 본 문서를 참고한다. 모르는 문법은 Python 문법으로 추측하지 말고 아래 목록을 먼저 본다.
 
-기준 버전은 soomtong/cyber의 Cyber 0.5.15이다 (`cyber version`이 `Cyber 0.5.15`으로 시작하는 줄을 찍는다). 학습 데이터에 있는 옛 Cyber 문법(`my`, `dyn`, `func`, `throw`, `catch`, `'$(x)'`, `#[generator] fn f()`, symbol 리터럴 `@name`)은 틀렸다. `generator fn f()`와 `symbol.name`으로 쓴다.
+기준 버전은 soomtong/cyber의 Cyber 0.5.16이다 (`cyber version`이 `Cyber 0.5.16`으로 시작하는 줄을 찍는다). 학습 데이터에 있는 옛 Cyber 문법(`my`, `dyn`, `func`, `throw`, `catch`, `'$(x)'`, `#[generator] fn f()`, symbol 리터럴 `@name`)은 틀렸다. `generator fn f()`와 `symbol.name`으로 쓴다.
 
 Cyber는 지금도 기능이 계속 추가되고 있다. 이 문서는 한 빌드에 맞춘 것이므로 더 새 빌드와 어긋날 수 있다. 문서를 사용하거나 고치기 전에 아래를 확인한다.
 
@@ -72,7 +72,7 @@ Cyber는 지금도 기능이 계속 추가되고 있다. 이 문서는 한 빌�
 - 정수와 실수는 다른 타입이다. int와 float의 산술 · 비교는 어느 쪽이든 int를 바꿔 float를 준다: `i * f`, `i / 2.0`. int끼리는 int다: `7 / 2`는 `3`. 숫자 리터럴만의 식은 담기는 곳의 타입으로 계산한다: `var a float = 7 / 2`는 `3.5`, `7 / 2 + 1.0`은 `4.5`다. int 변수가 섞이면(`7 / 2 + i / 2`) int로 나눈다. 실수 나눗셈은 `7.0 / 2`로 쓴다. float는 거꾸로 바뀌지 않는다: `i += f`와 `var n int = i * f`는 오류이고 `int(i * f)`로 쓴다. 실수는 항상 소수점과 함께 찍힌다. 정수 값의 실수는 `5.0`으로 찍힌다.
 - 함수는 바깥 스코프의 지역 변수를 읽지 못한다. 매개변수로 넘기거나 `global g int = 0`으로 전역을 선언한다. 전역 리스트 · str · Map은 다음 실행까지 값을 지키지만 panic이 나면 해제된다. 그때는 전역과 그것을 쓰는 함수를 다시 선언한다.
 - 값을 돌려주는 호출을 문장으로 쓰면 오류다. 버리려면 `_ = f()`.
-- 값을 돌려주는 함수는 모든 경로에서 return해야 한다. 아니면 `Missing return statement.`
+- 값을 돌려주는 함수는 모든 경로에서 return해야 한다. 아니면 `A path through this function ends without a `return`.`
 - 기본값 매개변수와 키워드 인자가 없다. 오버로드로 대신한다.
 - 최상위에서 `return`은 쓸 수 없다.
 - 타입 없는 목록 리터럴은 첫 원소의 타입을 따르고, 나머지 원소도 그 타입이어야 한다: `{1, 'a'}`와 `{1.5, 2}`는 오류다. 타입을 쓴다: `[]float{1.5, 2}`.
@@ -144,7 +144,7 @@ names := counts.keys()
 names.sort(|a, b| counts[a] > counts[b] or (counts[a] == counts[b] and a < b))
 ~~~
 
-람다 앞에서 빌리는 `c := &counts`도 함수 안에서는 되지만, 에이전트 실행의 최상위에서는 안 된다: 최상위 빌림은 다음 실행으로 넘길 수 없다(`Cannot persist local ... of borrow type`). 항목마다 값이 여럿 필요하면 struct 목록에 옮겨 필드로 정렬한다(예제 4).
+람다 앞에서 빌리는 `c := &counts`도 함수 안에서는 되지만, 에이전트 실행의 최상위에서는 안 된다: 최상위 빌림은 다음 실행으로 넘길 수 없다(`A top level variable of the REPL cannot keep a borrow for later inputs`). 항목마다 값이 여럿 필요하면 struct 목록에 옮겨 필드로 정렬한다(예제 4).
 
 ## 없는 것
 
@@ -339,30 +339,30 @@ print('%{x} %{shared.*}')
 
 ## 문구가 고치는 법을 말하지 않는 오류
 
-대부분의 컴파일 오류는 고치는 법을 말한다. 예: `Did you mean starts_with?`, `Write else cond:, not else if cond:`, `Unwrap it with ! first`. 그대로 따른다. 아래 오류는 그렇지 않아서 원인과 고치는 법을 여기 적는다. 줄마다 오류의 첫 줄이다.
+대부분의 컴파일 오류는 고치는 법을 말한다. 예: `Did you mean `starts_with`?`, `Write `else cond:`, not `else if cond:`.`, `Unwrap it with `!` first`. 그대로 따른다. 아래 오류는 그렇지 않아서 원인과 고치는 법을 여기 적는다. 줄마다 오류의 첫 줄이다.
 
-- `Expected end of line or file. Got ...`: `lambda x:`, 세미콜론. Cyber 문법으로 다시 쓴다.
-- `Expected right operand.`: `i++`, `10 // 3`, `//` 주석. `i += 1`, `/`, `--`로 쓴다.
+- `Expected the end of the line or file, found ...`: `lambda x:`, 세미콜론. Cyber 문법으로 다시 쓴다.
+- `Expected an operand on the right.`: `i++`, `10 // 3`, 코드 뒤의 `//` 주석(줄 처음이면 `Unknown token: slash.`). `i += 1`, `/`, `--`로 쓴다.
 - `Expected `]`.`: 리스트 컴프리헨션. 덧붙이는 `for` 반복문으로 쓴다.
 - 함수 선언의 `Expected `,`.`: 기본값 매개변수. 빼고 오버로드를 더한다.
-- 호출의 `Expected closing parenthesis.`: 키워드 인자 `f(a=1)`. 위치로 넘긴다.
+- 호출의 `Expected `)`.`: 키워드 인자 `f(a=1)`. 위치로 넘긴다.
 - `Expected a target type or at least one element.`: 빈 `{}`. `[]int{}`나 `Map[str, int]{}`로 쓴다.
-- `Expected type `bool`, got `int`.`: truthy 조건. 비교식으로 쓴다.
-- `Expected type `int`, got `float`.`: float를 int에 담았다(`i += f`, `var n int = i * 0.5`). 결과를 `int(...)`로 바꾼다.
+- `Expected type `bool`, found `int`.`: truthy 조건. 비교식으로 쓴다.
+- `Expected type `int`, found `float`.`: float를 int에 담았다(`i += f`, `var n int = i * 0.5`). 결과를 `int(...)`로 바꾼다.
 - `Expected `int`, found `float`.`: 비트 연산자에 float를 썼다(`i && f`). `int(f)`로 바꾼다.
-- `Integer literal does not fit the target type.`: `byte`에 들어가지 않는 큰 수나 음수다(`s[i] + 300`, `s[i] + -2`). `int(s[i]) + 300`이나 `s[i] - 2`로 쓴다.
-- `Variable `x` is already declared in the block.`: `:=`를 되풀이했다. `x = ...`로 쓴다.
+- `The integer literal does not fit the target type.`: `byte`에 들어가지 않는 큰 수나 음수다(`s[i] + 300`, `s[i] + -2`). `int(s[i]) + 300`이나 `s[i] - 2`로 쓴다.
+- `The variable `x` is already declared in the block.`: `:=`를 되풀이했다. `x = ...`로 쓴다.
 - 함수 안의 `Undeclared variable `x`.`: 바깥 지역 변수. 매개변수로 넘기거나 `global`을 쓴다.
 - `Undeclared variable `abs`.`(`sum`, `sorted`, `enumerate`, `zip`도 같다): Python 내장 함수. "없는 것"을 보고 반복문으로 쓴다.
-- `Can not find the symbol `map` in `[]int`.`(`filter`도 같다): 반복문으로 쓴다.
+- `Cannot find the symbol `map` in `[]int`.`(`filter`도 같다): 반복문으로 쓴다. `Did you mean `max`?` 힌트는 따르지 않는다.
 - `Expected `1` arguments, found `2`, when calling the function `fn print(...)``: `print('%{a} %{b}')`로 쓴다.
-- `Can not find the symbol `&&` for `bool`.`: 논리 AND. `and`로 쓴다.
-- `Cannot persist local ... of borrow type ... across evals.`: 최상위 `c := &x`. `^T`를 쓰거나 함수 안에서 빌린다.
-- `Cannot copy ..., type implements `NoCopy`.`: Array의 원소를 복사했다(`x := a[0]`). `&a[0]`로 빌리거나 `[]T`를 쓴다.
-- `Return statement is not allowed in the main block.`: 최상위 return. 코드를 `fn main():`으로 감싼다.
-- `Missing return statement.`: return이 없는 경로가 있다. 끝에 return을 더한다.
+- `Cannot find the symbol `&&` for `bool`.`: 논리 AND. `and`로 쓴다.
+- `A top level variable of the REPL cannot keep a borrow for later inputs: ...`: 최상위 `c := &x`. `^T`를 쓰거나 함수 안에서 빌린다.
+- `Cannot copy ...: the type implements `NoCopy`.`: Array의 원소를 복사했다(`x := a[0]`). `&a[0]`로 빌리거나 `[]T`를 쓴다.
+- `The main block cannot return.`: 최상위 return. 코드를 `fn main():`으로 감싼다.
+- `A path through this function ends without a `return`.`: return이 없는 경로가 있다. 끝에 return을 더한다.
 - ``fn` declarations are not allowed here.`: 블록 안의 함수. 최상위에서 선언한다.
 
-실행 중 panic: `Out of bounds index: -1`은 음수 인덱스(`xs.last()`를 쓴다), 슬라이스의 `OutOfBounds`(또는 `Out of bounds index: 5`)는 음수이거나 너무 큰 경계, `MissingKey`는 없는 키의 `m[k]`다(`m.get(k)`를 쓴다).
+실행 중 panic: `The index -1 is out of bounds.`은 음수 인덱스(`xs.last()`를 쓴다), 슬라이스의 `Out of bounds.`(또는 `The index 5 is out of bounds.`)는 음수이거나 너무 큰 경계, `The map does not have this key.`는 없는 키의 `m[k]`다(`m.get(k)`를 쓴다).
 
 템플릿 안에서 난 오류는 내 코드 대신 표준 모듈의 줄(모듈 이름과 줄, 예: `core:196:5`)을 가리킬 수 있다. 호출식을 직접 확인한다.

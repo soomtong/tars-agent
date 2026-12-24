@@ -2,7 +2,7 @@
 
 Cyber has a syntax structure very close to Python. Blocks are made by indentation, statements end at a newline, and you use `for`, `while`, `if`, `fn`, `use` and `print` with almost the same feel. But Cyber is statically typed, has value ownership, and has no exceptions. These parts differ, so consult this document when you compose code. Do not guess an unfamiliar construct from Python; check the lists below first.
 
-The reference version is Cyber 0.5.15 of soomtong/cyber (`cyber version` prints a line starting with `Cyber 0.5.15`). Older Cyber syntax in your training data (`my`, `dyn`, `func`, `throw`, `catch`, `'$(x)'`, `#[generator] fn f()`, the symbol literal `@name`) is wrong. Write `generator fn f()` and `symbol.name`.
+The reference version is Cyber 0.5.16 of soomtong/cyber (`cyber version` prints a line starting with `Cyber 0.5.16`). Older Cyber syntax in your training data (`my`, `dyn`, `func`, `throw`, `catch`, `'$(x)'`, `#[generator] fn f()`, the symbol literal `@name`) is wrong. Write `generator fn f()` and `symbol.name`.
 
 Cyber is still gaining features. This document matches one build and can fall behind a newer one. Before you use or edit this document, check the following.
 
@@ -72,7 +72,7 @@ Semantics:
 - Integers and floats are separate types. An arithmetic operator or a comparison with an int and a float converts the int, on either side, and gives a float: `i * f`, `i / 2.0`. Two ints stay ints: `7 / 2` is `3`. An expression of number literals only takes the type it goes to: `var a float = 7 / 2` is `3.5` and `7 / 2 + 1.0` is `4.5`, but with an int variable in it (`7 / 2 + i / 2`) the ints divide as ints. Write `7.0 / 2` for a float division. A float does not convert back: `i += f` and `var n int = i * f` are errors, write `int(i * f)`. A float always prints with a decimal point: a float with an integer value prints as `5.0`.
 - A function cannot read a local variable of the outer scope. Pass it as a parameter, or declare a global with `global g int = 0`. A global list, str or Map keeps its value between runs, but a panic frees it: declare it again, and the functions that use it.
 - Using a call that returns a value as a statement is an error. To discard the value, write `_ = f()`.
-- A function that returns a value must return on every path. Otherwise: `Missing return statement.`
+- A function that returns a value must return on every path. Otherwise: `A path through this function ends without a `return`.`
 - There are no default parameter values and no keyword arguments. Use overloading.
 - `return` is not allowed at top level.
 - A list literal without a type takes the type of its first element, and the other elements must have that type: `{1, 'a'}` and `{1.5, 2}` are errors. Write the type: `[]float{1.5, 2}`.
@@ -144,7 +144,7 @@ names := counts.keys()
 names.sort(|a, b| counts[a] > counts[b] or (counts[a] == counts[b] and a < b))
 ~~~
 
-A borrow `c := &counts` before the lambda also works inside a function, but not at the top level of an agent run: a top-level borrow cannot be kept between runs (`Cannot persist local ... of borrow type`). When you need more than one value per item, copy the items into a list of structs and sort by a field, as in example 4.
+A borrow `c := &counts` before the lambda also works inside a function, but not at the top level of an agent run: a top-level borrow cannot be kept between runs (`A top level variable of the REPL cannot keep a borrow for later inputs`). When you need more than one value per item, copy the items into a list of structs and sort by a field, as in example 4.
 
 ## Missing features
 
@@ -339,32 +339,32 @@ print('%{x} %{shared.*}')
 
 ## Errors whose message does not say the fix
 
-Most compile errors say how to fix the code, for example `Did you mean starts_with?`, `Write else cond:, not else if cond:`, `Unwrap it with ! first`. Follow those. The errors below do not, so the cause and the fix are given here. Each line is the first line of the error.
+Most compile errors say how to fix the code, for example `Did you mean `starts_with`?`, `Write `else cond:`, not `else if cond:`.`, `Unwrap it with `!` first`. Follow those. The errors below do not, so the cause and the fix are given here. Each line is the first line of the error.
 
-- `Expected end of line or file. Got ...`: `lambda x:`, a semicolon. Rewrite in Cyber syntax.
-- `Expected right operand.`: `i++`, `10 // 3`, a `//` comment. Write `i += 1`, `/`, `--`.
+- `Expected the end of the line or file, found ...`: `lambda x:`, a semicolon. Rewrite in Cyber syntax.
+- `Expected an operand on the right.`: `i++`, `10 // 3`, a `//` comment after code (on its own line: `Unknown token: slash.`). Write `i += 1`, `/`, `--`.
 - `Expected `]`.`: a list comprehension. Write a `for` loop that appends.
 - `Expected `,`.` in a function declaration: a default parameter value. Remove it and add an overload.
-- `Expected closing parenthesis.` in a call: a keyword argument `f(a=1)`. Pass it by position.
+- `Expected `)`.` in a call: a keyword argument `f(a=1)`. Pass it by position.
 - `Expected a target type or at least one element.`: an empty `{}`. Write `[]int{}` or `Map[str, int]{}`.
-- `Expected type `bool`, got `int`.`: a truthy condition. Use a comparison.
-- `Expected type `int`, got `float`.`: a float stored in an int (`i += f`, `var n int = i * 0.5`). Convert the result: `int(...)`.
+- `Expected type `bool`, found `int`.`: a truthy condition. Use a comparison.
+- `Expected type `int`, found `float`.`: a float stored in an int (`i += f`, `var n int = i * 0.5`). Convert the result: `int(...)`.
 - `Expected `int`, found `float`.`: a float in a bitwise operator (`i && f`). Convert it with `int(f)`.
-- `Integer literal does not fit the target type.`: a number too large or negative for a `byte`, as in `s[i] + 300` or `s[i] + -2`. Write `int(s[i]) + 300`, or `s[i] - 2`.
-- `Variable `x` is already declared in the block.`: repeated `:=`. Write `x = ...`.
+- `The integer literal does not fit the target type.`: a number too large or negative for a `byte`, as in `s[i] + 300` or `s[i] + -2`. Write `int(s[i]) + 300`, or `s[i] - 2`.
+- `The variable `x` is already declared in the block.`: repeated `:=`. Write `x = ...`.
 - `Undeclared variable `x`.` inside a function: an outer local variable. Pass it as a parameter, or use `global`.
 - `Undeclared variable `abs`.` (also `sum`, `sorted`, `enumerate`, `zip`): a Python builtin. See "Missing features" and write a loop.
-- `Can not find the symbol `map` in `[]int`.` (also `filter`): write a loop.
+- `Cannot find the symbol `map` in `[]int`.` (also `filter`): write a loop. Ignore the hint `Did you mean `max`?`.
 - `Expected `1` arguments, found `2`, when calling the function `fn print(...)``: write `print('%{a} %{b}')`.
-- `Can not find the symbol `&&` for `bool`.`: logical AND. Write `and`.
-- `Cannot persist local ... of borrow type ... across evals.`: a top-level `c := &x`. Use `^T`, or borrow inside a function.
+- `Cannot find the symbol `&&` for `bool`.`: logical AND. Write `and`.
+- `A top level variable of the REPL cannot keep a borrow for later inputs: ...`: a top-level `c := &x`. Use `^T`, or borrow inside a function.
 - `Cannot borrow `g` exclusively while ... is still borrowed in this expression`: a call that changes a value (a `&&self` method, `f(&&g)`) inside the arguments of a call that reads the same value, as in `g.total(g.add(x))`. Call it first into a local: `n := g.add(x)`, then `g.total(n)`.
 - `Cannot borrow the function `f`. A function is already a value`: `&f` or `&&f` of a function name. Pass the name itself to a function type parameter (`apply(f, 3)` for `fn apply(g fn(int) -> int, x int)`), or keep it in a local: `h := f`.
-- `Cannot copy ..., type implements `NoCopy`.`: copying an element of an Array (`x := a[0]`). Borrow it with `&a[0]`, or use `[]T`.
-- `Return statement is not allowed in the main block.`: a top-level return. Wrap the code in `fn main():`.
-- `Missing return statement.`: some path has no return. Add a return at the end.
+- `Cannot copy ...: the type implements `NoCopy`.`: copying an element of an Array (`x := a[0]`). Borrow it with `&a[0]`, or use `[]T`.
+- `The main block cannot return.`: a top-level return. Wrap the code in `fn main():`.
+- `A path through this function ends without a `return`.`: add a return at the end, or on the path that lacks it.
 - ``fn` declarations are not allowed here.`: a function inside a block. Declare it at the top level.
 
-Runtime panics: `Out of bounds index: -1` is a negative index (use `xs.last()`), `OutOfBounds` (or `Out of bounds index: 5`) on a slice is a negative or too large bound, and `MissingKey` is `m[k]` on a missing key (use `m.get(k)`).
+Runtime panics: `The index -1 is out of bounds.` is a negative index (use `xs.last()`), `Out of bounds.` (or `The index 5 is out of bounds.`) on a slice is a negative or too large bound, and `The map does not have this key.` is `m[k]` on a missing key (use `m.get(k)`).
 
 An error raised inside a template can point to a line of a standard module (the module name and line, such as `core:196:5`) instead of your code. Check the call expression yourself.
