@@ -100,7 +100,7 @@
 | R-TOOL-08 | ui.ask는 선택지 2~4개와 직접 입력이고 헤드리스에서는 오류 값이다 | 04 | M3 | unit.caps.ui-ask, scn.ui-ask |
 | R-TOOL-09 | ui.todo는 목록 전체를 교체하고, 프런트엔드가 그리고, 컴팩션 요약과 재개에 실린다 | 04, 02 컴팩션 | M3, M4 | scn.todo, 간접 G-M4 |
 | R-TOOL-10 | memo는 값 10,000자까지, 세션 파일에 기록되고 panic, 인터럽트, 재개에 남는다 | 04, ADR 0008 | M3 | unit.caps.memo, e2e.resume |
-| R-TOOL-11 | help(name)는 능력 목록이나 한 능력의 전체 사양을 준다 | 04, 03 | M1 | gold.caps.help |
+| R-TOOL-11 | help(name)는 목록, 한 능력의 전체 사양, Cyber 안내의 한 주제, 한 표준 모듈의 API를 준다 | 04, 03 | M1 | gold.caps.help |
 | R-TOOL-12 | os 대신 능력으로 넓힐 후보(fs.mkdir, fs.remove, fs.copy, fs.move, env.get)를 평가를 보고 정한다 | 04, ADR 0026 | M3 | E |
 
 ### 권한
@@ -162,7 +162,7 @@
 | ID | 요구 | 근거 | 단계 | 확인 |
 |---|---|---|---|---|
 | R-CTX-01 | 시스템 프롬프트의 조립 순서(규칙, Cyber 안내, 능력 사양, 환경)는 고정이고 세션 동안 바이트 단위로 같다. 날짜와 시각은 넣지 않는다 | 06 시스템 프롬프트, 02 모델 요청 | M1 | gold.prompt.system, scn.prompt-stable |
-| R-CTX-02 | Cyber 안내의 정본은 cyber 패키지의 agent-guide.md이고 호스트 덧붙임을 붙인다. 4,000 토큰 이하, 예제는 링크된 libcyber로 실행해 깨지면 빌드가 실패한다 | 06, ADR 0022 | M0, M6 | guide.examples, live.prompt-tokens |
+| R-CTX-02 | Cyber 안내의 정본은 cyber 패키지의 agent-guide.md이고 호스트 덧붙임을 붙인다. 싣는 부분은 4,000 토큰 이하이고 나머지는 help가 준다. 예제는 링크된 libcyber로 실행해 깨지면 빌드가 실패한다 | 06, ADR 0022, 0033 | M0, M6 | guide.examples, live.prompt-tokens |
 | R-CTX-03 | 안내는 fiber와 scope를 가르치지 않고 능력 호출을 그 안에 넣지 말라는 한 줄을 둔다 | ADR 0016 결정 2, ADR 0022 | M0 | gold.prompt.system |
 | R-CTX-04 | AGENTS.md는 사용자 것과 작업 디렉터리에서 저장소 루트까지의 것을 바깥에서 안쪽 순으로 읽어 첫 user 메시지 앞에 붙인다. 합쳐 40,000자 | 06 프로젝트 지시 파일 | M3 | unit.prompt.agents-md |
 | R-CTX-05 | 환경 줄: OS, 작업 디렉터리, git 저장소 여부, 프로파일 | 06 시스템 프롬프트 | M1 | gold.prompt.system |
@@ -292,7 +292,7 @@
 
 | 곳 | 어긋남 | 상태 |
 |---|---|---|
-| 06 안내 4,000 토큰, ADR 0010 대 검토 8절 | 지금 안내는 19,823바이트, 첫 요청 입력 약 6,500토큰 | 목표를 바꿀지 안내를 줄일지는 HANDOFF의 사용자 결정 목록에 있다 |
+| 06 안내 4,000 토큰, ADR 0010 대 검토 8절 | 안내를 통째로 실으면 목표를 넘는다 | 나눠 싣는다(ADR 0033). s2의 시스템 프롬프트 전체가 8,028바이트다 |
 | 03 이름과 모듈 대 04 | 이름은 모듈.동사 꼴이라 했는데 help(name)은 모듈이 없다 | 능력 표를 편집할 때 정한다 |
 
 ## 코어-프런트엔드 이벤트 타입의 요구

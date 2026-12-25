@@ -33,7 +33,16 @@ pub fn build(b: *std.Build) void {
         .default_init = true,
     });
     exe.root_module.addImport("cyber_c", cy_c.mod);
+    // 모델에게 주는 안내와 모듈 API는 의존 패키지에서 온다 (ADR 0033).
+    exe.root_module.addAnonymousImport("cyber_guide", .{ .root_source_file = cyber.path("docs/agent-guide.md") });
+    exe.root_module.addAnonymousImport("cyber_api", .{ .root_source_file = cyber.path("docs/api.json") });
     b.installArtifact(exe);
+
+    const guide_mod = b.createModule(.{ .root_source_file = b.path("src/guide.zig"), .target = target, .optimize = optimize });
+    guide_mod.addAnonymousImport("cyber_guide", .{ .root_source_file = cyber.path("docs/agent-guide.md") });
+    guide_mod.addAnonymousImport("cyber_api", .{ .root_source_file = cyber.path("docs/api.json") });
+    const guide_test = b.addTest(.{ .root_module = guide_mod });
+    b.step("test", "Test the guide split").dependOn(&b.addRunArtifact(guide_test).step);
 
     const run_cmd = b.addRunArtifact(exe);
     run_cmd.addPassthruArgs();

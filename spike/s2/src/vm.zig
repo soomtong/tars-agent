@@ -3,6 +3,7 @@
 const std = @import("std");
 const c = @import("cyber_c");
 const jail = @import("jail.zig");
+const guide = @import("guide.zig");
 
 var g_io: std.Io = undefined;
 var g_gpa: std.mem.Allocator = undefined;
@@ -25,6 +26,8 @@ const Kind = enum { read, write, exec };
 const Request = struct { kind: Kind, a: []u8, b: []u8 };
 var g_reqs: std.ArrayList(Request) = .empty;
 var g_calls: usize = 0;
+/// 이번 run에서 help가 돌려준 바이트. 출력 상한에 이만큼을 더해 안내가 잘리지 않게 한다.
+var g_help_bytes: usize = 0;
 
 fn takeStr(t: ?*c.CLThread) []u8 {
     var s = c.cl_thread_str(t);
@@ -60,6 +63,16 @@ fn cap_write(t: ?*c.CLThread) callconv(.c) c.CLRet {
 fn cap_exec(t: ?*c.CLThread) callconv(.c) c.CLRet {
     const ret = retSlot(t);
     _ = newRequest(t, ret, "Future[!str]", .exec, takeStr(t), &.{});
+    return c.CL_RET_OK;
+}
+// 등급 pure: 바깥에 닿지 않으므로 Future 없이 값을 바로 돌려준다.
+fn cap_help(t: ?*c.CLThread) callconv(.c) c.CLRet {
+    const ret: *c.CLstr = @ptrCast(@alignCast(c.cl_thread_ret(t, @sizeOf(c.CLstr))));
+    const name = takeStr(t);
+    defer g_gpa.free(name);
+    const text = guide.help(g_gpa, name) catch "help failed: out of memory";
+    g_help_bytes += text.len;
+    ret.* = c.cl_str_init(t, B(text));
     return c.CL_RET_OK;
 }
 // 문자열 결과는 Future[!str]을 str 값으로 완료한다. 값은 Future가 소유한다.
@@ -107,6 +120,10 @@ const proc_src =
     \\    return exec_async(cmd).await()
     \\
 ;
+const help_src =
+    \\#[bind] fn topic(name str) -> str
+    \\
+;
 fn bind(mod: ?*c.CLSym, name: []const u8, f: *const fn (?*c.CLThread) callconv(.c) c.CLRet) void {
     c.cl_mod_add_func(mod, B(name), .{ .ptr = @ptrCast(f), .kind = c.CL_BIND_FUNC_VM });
 }
@@ -121,6 +138,11 @@ fn loader(vm: ?*c.CLVM, mod: ?*c.CLSym, uri: c.CLBytes, res: [*c]c.CLLoaderResul
     if (std.mem.eql(u8, name, "proc")) {
         bind(mod, "exec_async", cap_exec);
         res.*.src = B(proc_src);
+        return true;
+    }
+    if (std.mem.eql(u8, name, "host_help")) {
+        bind(mod, "topic", cap_help);
+        res.*.src = B(help_src);
         return true;
     }
     // 허용 목록 밖의 모듈은 싣지 않는다. 세계에 닿는 일은 능력으로만 한다 (ADR 0026).
@@ -159,9 +181,19 @@ pub fn init(gpa: std.mem.Allocator, io: std.Io) void {
     prelude();
 }
 
+const prelude_src =
+    \\use fs
+    \\use proc
+    \\use host_help
+    \\fn help(name str) -> str:
+    \\    return host_help.topic(name)
+    \\fn help() -> str:
+    \\    return host_help.topic('')
+    \\
+;
 fn prelude() void {
     var res: c.CLEvalResult = undefined;
-    _ = c.cl_vm_evalx(g_vm, B("prelude"), B("use fs\nuse proc\n"), config(), &res);
+    _ = c.cl_vm_evalx(g_vm, B("prelude"), B(prelude_src), config(), &res);
 }
 
 // 실패한 eval이나 검증 뒤 VM이 reset을 기다리면(cl_vm_reset_pending) 머리말을 다시 돌리고 모델에게 알린다.
@@ -197,6 +229,7 @@ pub fn runCode(code: []const u8) RunResult {
     g_out.clearRetainingCapacity();
     g_reqs.clearRetainingCapacity();
     g_calls = 0;
+    g_help_bytes = 0;
 
     // 1. 검증: 세션 VM에서 실행 없이 컴파일만 한다. 세션의 변수와 함수가 보이고, 틀린 코드는 한 줄도 실행되지 않는다.
     if (c.cl_vm_validate(vm, B(code)) != c.CL_SUCCESS) {
@@ -245,7 +278,7 @@ pub fn runCode(code: []const u8) RunResult {
 
     // 4. 결과 조립: 출력, 마지막 표현식 값, 실패의 종류.
     var out: std.ArrayList(u8) = .empty;
-    const max = 6000;
+    const max = 6000 + g_help_bytes;
     if (g_out.items.len > max) {
         out.appendSlice(g_gpa, g_out.items[0..max]) catch {};
         out.print(g_gpa, "\n... output truncated ({d} bytes total)\n", .{g_out.items.len}) catch {};

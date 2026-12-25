@@ -24,7 +24,7 @@
 | ui.ask(question, options) -> !str | ui | 사용자에게 선택지를 묻는다 |
 | ui.todo(items) -> !str | ui | 할 일 목록 전체를 교체한다 |
 | memo.set(key, value) -> !str, memo.get(key) -> !str | pure | 변수 초기화와 재개에도 남는 메모 |
-| help(name = '') -> str | pure | 능력 목록 또는 한 능력의 전체 사양 |
+| help(name = '') -> str | pure | 목록, 한 능력의 전체 사양, Cyber 안내의 한 주제, 한 표준 모듈의 API (ADR 0033) |
 
 ## os 대신 능력으로 (ADR 0026)
 

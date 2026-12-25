@@ -1,6 +1,10 @@
 // 스파이크 2: 가장 작은 에이전트 루프. 버리는 코드다.
 //
 //   s2 [--provider ds-anth|ds-oai|or-anth|or-oai] [--model M] [--mode direct|codeact] [--guide PATH] "질문"
+//   s2 --print-system        codeact 모드의 시스템 프롬프트를 찍는다 (제공자를 부르지 않는다)
+//   s2 --scripts FILE        "\n=====\n"로 나눈 스크립트를 한 세션에서 run처럼 돌린다 (제공자를 부르지 않는다)
+//
+// 안내는 cyber 패키지의 agent-guide.md를 스킬처럼 나눈 것이다(guide.zig). --guide를 주면 그 파일을 통째로 싣는다.
 //
 // 루프는 이것이 전부다:
 //   1. 히스토리 전체를 모델에 보낸다 (모델은 상태가 없다)
@@ -11,6 +15,7 @@ const std = @import("std");
 const pv = @import("provider.zig");
 const vm = @import("vm.zig");
 const jail = @import("jail.zig");
+const guide = @import("guide.zig");
 
 var g_stderr: *std.Io.Writer = undefined;
 fn out(comptime fmt: []const u8, args: anytype) void {
@@ -49,19 +54,30 @@ const direct_system =
 ;
 const codeact_system_head =
     \\You are a coding agent working in a terminal. Act only through the `run` tool: it executes a Cyber script and returns what the script printed.
-    \\Cyber is not Python. Read the guide below before writing code. A script that does not compile is not executed; you get the compiler error back and must fix it.
-    \\Variables, functions and imports persist between `run` calls. The modules `fs` and `proc` are already imported.
+    \\Cyber is not Python. Read the guide below before writing code. The modules `fs` and `proc` are already imported.
     \\
     \\Capabilities (the only way to reach the outside world):
     \\- fs.read(path str) -> !str        read a whole file
     \\- fs.write(path str, text str) -> !void   write a whole file
     \\- proc.exec(cmd str) -> !str       run a shell command with /bin/sh -c, returns stdout and stderr
+    \\- help(name str) -> str           a topic of the Cyber guide, or the API of a module
     \\The working directory is /tmp/tars-agent-s2. Writes outside it and network access are blocked. Use relative paths for files you create.
-    \\Each returns an error union: use `x := fs.read(p)!` inside a `try:` block at top level, or `fs.read(p) !else 'default'`.
+    \\The fs and proc calls return an error union: use `x := fs.read(p)!` inside a `try:` block at top level, or `fs.read(p) !else 'default'`.
     \\Print what you need to see with print(). Do several things in one script when you can. When the task is done answer the user briefly in plain text.
     \\
     \\
 ;
+
+/// 규칙과 능력, 호스트 덧붙임, Cyber 안내의 순서다. 안내가 늘어도 앞의 둘은 그대로다.
+fn codeactSystem(arena: std.mem.Allocator, io: std.Io, guide_path: ?[]const u8) ![]const u8 {
+    const host = try std.Io.Dir.cwd().readFileAlloc(io, "../../prompt/cyber-host.en.md", arena, .limited(1 << 20));
+    if (guide.misplaced()) |title| {
+        out("agent-guide.md의 절 `{s}`의 자리를 guide.zig에 정한다\n", .{title});
+        return error.MisplacedGuideSection;
+    }
+    const text = if (guide_path) |p| try std.Io.Dir.cwd().readFileAlloc(io, p, arena, .limited(1 << 20)) else try guide.body(arena);
+    return std.mem.concat(arena, u8, &.{ codeact_system_head, host, "\n", text });
+}
 
 fn argsField(arena: std.mem.Allocator, args_json: []const u8, field: []const u8) ?[]const u8 {
     const v = std.json.parseFromSliceLeaky(std.json.Value, arena, args_json, .{}) catch return null;
@@ -81,7 +97,9 @@ pub fn main(init: std.process.Init) !void {
     var provider = pv.providers[0];
     var model: ?[]const u8 = null;
     var mode: enum { direct, codeact } = .direct;
-    var guide_path: []const u8 = "../../prompt/cyber-subset.en.md";
+    var guide_path: ?[]const u8 = null;
+    var print_system = false;
+    var scripts: ?[]const u8 = null;
     var log_path: ?[]const u8 = null;
     var prompt: []const u8 = "";
     const args = try init.minimal.args.toSlice(arena);
@@ -102,10 +120,34 @@ pub fn main(init: std.process.Init) !void {
         } else if (std.mem.eql(u8, a, "--guide")) {
             i += 1;
             guide_path = args[i];
+        } else if (std.mem.eql(u8, a, "--print-system")) {
+            print_system = true;
+        } else if (std.mem.eql(u8, a, "--scripts")) {
+            i += 1;
+            scripts = args[i];
         } else if (std.mem.eql(u8, a, "--log")) {
             i += 1;
             log_path = args[i];
+        } else if (std.mem.startsWith(u8, a, "--")) {
+            out("모르는 플래그 {s}\n", .{a});
+            std.process.exit(2);
         } else prompt = a;
+    }
+    if (print_system) {
+        out("{s}", .{try codeactSystem(arena, io, guide_path)});
+        return;
+    }
+    if (scripts) |path| {
+        vm.trace = traceLine;
+        vm.init(init.gpa, io);
+        std.Io.Dir.cwd().createDirPath(io, jail.work_dir) catch {};
+        var it = std.mem.splitSequence(u8, try std.Io.Dir.cwd().readFileAlloc(io, path, arena, .limited(1 << 20)), "\n=====\n");
+        var n: usize = 0;
+        while (it.next()) |src| : (n += 1) {
+            const r = vm.runCode(src);
+            out("script {d}: {s}\n{s}\n", .{ n, r.kind, r.text });
+        }
+        return;
     }
     const model_name = model orelse provider.model;
     const key = init.environ_map.get(provider.key_env) orelse {
@@ -125,8 +167,7 @@ pub fn main(init: std.process.Init) !void {
     var system: []const u8 = direct_system;
     var tools: []const pv.Tool = &.{.{ .name = "sh", .description = "Run a shell command and return its output", .schema_json = "{\"type\":\"object\",\"properties\":{\"cmd\":{\"type\":\"string\"}},\"required\":[\"cmd\"]}" }};
     if (mode == .codeact) {
-        const guide = try std.Io.Dir.cwd().readFileAlloc(io, guide_path, arena, .limited(1 << 20));
-        system = try std.mem.concat(arena, u8, &.{ codeact_system_head, guide });
+        system = try codeactSystem(arena, io, guide_path);
         tools = &.{.{ .name = "run", .description = "Execute a Cyber script. Returns what it printed, or the compile error or panic.", .schema_json = "{\"type\":\"object\",\"properties\":{\"code\":{\"type\":\"string\"}},\"required\":[\"code\"]}" }};
         vm.trace = traceLine;
         vm.init(init.gpa, io);

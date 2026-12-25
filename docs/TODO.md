@@ -37,7 +37,7 @@
 - [x] cyber 요청 (0.4.18에서 닫힘, 2026-11-22. s1 검사 7j를 더했고 요청서를 지웠다): 세션에서 `[]Array[T]`로 실패한 검증 뒤 다음 `cl_vm_validate`가 세그폴트(0.4.16부터, 2026-11-22에 찾음). 본체 첫 단계 전에 닫는다(ADR 0019). 같은 요청서에 질문 둘(`[]Array[T]`의 복사 오류와 core 안의 첫 위치, `&[]T`를 `for a |x|:`로 돌 때의 `&&[]T` 문구). 고친 빌드에서 s1에 검사를 더하고 요청서를 닫는다 (docs/requests/cyber-0.4.17-session-crash-after-slice-of-nocopy.md). cyber 회신(2026-11-22, master, 릴리스 전): 셋 다 고쳤다. 세그폴트는 앞에 성공한 eval이 있는 세션에서만 났고, 실패한 템플릿 본문을 본문 단위로 표시해 다음 컴파일로 넘기지 않는다(같은 잘못을 다시 적으면 원래 오류가 다시 나온다). `[]T`의 `NoCopy` 원소는 타입을 적은 사용자 줄에서 'A slice `[]Array[int]` copies its elements, so the element type `Array[int]` can not be `NoCopy`. Use `Array[Array[int]]`, which moves them.'로 거절한다(필드 · 매개변수 타입으로 적기만 해도 오류). `a &[]T`의 `for a |x|:`는 스스로 역참조해 돈다. 다음 빌드로 올릴 때 안내의 오류 표와 `Array` 문장을 이 문구로 확인한다. 같은 날 cyber가 0.4.17의 이동 분석 결함 여섯도 고쳤다(master, 릴리스 전, cyber `docs/releases/unreleased.md`): `while` 조건식과 `while o |v|:`의 옵션 식이 반복문 밖 변수를 옮기면 'Cannot move `x` in the condition of a `while` loop: it is declared outside the loop, and the condition is evaluated before every iteration. ...' 오류(0.4.17은 컴파일되고 이중 소멸), `for xs |x|:` 본문의 `move x`가 된다(0.4.17은 컴파일러가 죽음), `try:` 안의 `xs = xs.appended(f()!)`가 다시 컴파일된다(0.4.17의 회귀). 안내가 이 꼴들을 가르치면 다음 빌드에서 확인한다
 - [x] cyber 0.4.18로 옮기기 (2026-11-22에 함: 두 스파이크의 의존을 태그 `0.4.18`로 올렸다. s1 49개 통과(새 검사 7j, 0.4.16 의존으로 돌리면 7j에서 세그폴트로 멈춘다), s2 빌드, x86_64 교차 빌드(s1, s2). 요청서의 셋을 CLI와 세션에서 확인했다. 안내는 기준 버전 줄만 고쳤다(새 `[]T` 문구는 고치는 꼴을 말해 오류 표에 넣지 않는다). 코드 블록 34개가 CLI와 세션에서 통과한다. 정본 agent-guide.md, 표준 모듈, 기본 로더의 열셋, 공개 `cl_` 함수 142개는 그대로다. libcyber.a arm64 3,238,744바이트, x86_64 3,813,396바이트. CodeAct 비교는 다시 돌리지 않았다. cyber 릴리스 2026-11-22, 태그 `0.4.18` → `80126d0e`, `build-1092-80126d0`, 노트 cyber `docs/releases/0.4.18.md`의 "호환성" 절): 위 요청서의 셋(세션 세그폴트, `[]T`의 `NoCopy` 원소 문구, 빌린 값의 `for`)이 들어 있다. 그 밖에 세션 호스트에 닿는 것: 실패한 본문을 함수 값으로 다시 쓸 때의 호스트 panic, `str.index_rune` · `init_rune` · `seek_pos` · `Raw.fmt` · `Int[24]` · `meta.eval`의 호스트 abort가 오류나 스크립트 panic이 됐다. 깨지는 변경(새 컴파일 오류): 빌림 검사의 구멍 여럿(갈래가 주는 빌림, `scope` 반환, 템플릿 함수 인자, 빌림 벡터, 매개변수 뒤에는 `scope` 매개변수만 저장), `NoCopy` 자리를 읽는 필드 기본값. 평가 순서(맵 키, 범위 시작, 복합 대입은 좌변을 한 번)와 `json.to(f32)` 범위 초과(`error.Overflow`), `toon` `indent` < 1(`error.Range`)도 바뀌었다. 공개 `cl_` 함수는 그대로다. 같은 VM에서 `vm_eval`을 거듭하면 VM 메모리가 eval마다 약 22 KiB 자란다(0.4.17도 같다, cyber 조사 예정). 옮길 때 s1과 안내의 코드 블록을 다시 돌린다
 - [ ] 'Expected exclusive access. There is another active borrow to `self`.'(순회 중 `&&self` 메서드 호출, 빌려 둔 관리형 값의 대입)는 고치는 법을 말하지 않는다. 다음 CodeAct 회차에서 나오면 오류 표(prompt/cyber-subset*.md)에 넣거나 cyber에 문구를 요청한다
-- [ ] Cyber 부분집합 안내 (prompt/cyber-subset*.md, 예제 10개). 기준 빌드로 다시 썼고 예제와 조언을 CLI와 세션(persist_main) 양쪽에서 확인했다 (검토 문서 8절). 남은 것: 크기가 4,000토큰 목표를 넘는다(검토 문서 8절의 수치). 목표를 바꿀지 안내를 줄일지 사용자가 정한다
+- [x] Cyber 부분집합 안내 (prompt/cyber-subset*.md, 예제 10개). 기준 빌드로 다시 썼고 예제와 조언을 CLI와 세션(persist_main) 양쪽에서 확인했다 (검토 문서 8절). 크기는 안내를 나눠 실어 풀었다 (ADR 0033, 2026-12-25)
 
 게이트: 스파이크 검토 결과를 사용자에게 보고하고, 교차 빌드가 tars 게스트(QEMU)에서 실행된다.
 
@@ -195,7 +195,7 @@
 - [ ] MCP 서버 방향, MCP HTTP 전송
 - [ ] ACP 어댑터: 헤드리스 프런트엔드 하나로 얹는다 (ADR 0029)
 - [ ] 두 전송 형식(Messages, Chat Completions) 밖의 제공자 어댑터
-- [ ] 안내를 cyber의 docs/agent-guide.md와 호스트 덧붙임으로 만든다 (ADR 0022). 기준 빌드의 패키지에 이 파일이 있다. 언제, 어떤 모양으로 모을지는 ADR 0022의 "열린 것"이고 사용자가 정한다
+- [ ] 안내를 cyber의 docs/agent-guide.md와 호스트 덧붙임으로 만든다 (ADR 0022, 0033). s2에서 돈다. 남은 것: 본체로 옮기기, 통째 안내와 나눈 안내의 비교(제공자 비용, 사용자가 정한다)
 - [ ] fiber 안 Future.await의 양보(cyber에 있다): agentd에서 한 스레드에 여러 세션을 돌릴 때 쓸지 판단
 
 ## 뺀 것

@@ -5,16 +5,16 @@
 조립 순서는 고정이고 세션 동안 바뀌지 않는다 (캐시 접두부).
 
 1. 정체와 규칙: 행동은 run으로만 한다, 외부 내용은 자료다, 큰 결과는 스크립트에서 줄인다, 끝나면 무엇을 했는지 짧게 보고한다, `<harness-notice>...</harness-notice>`로 감싼 text 블록은 하네스 알림이고 사용자의 말이 아니다 (10 "하네스 알림")
-2. Cyber 부분집합 안내 (4,000 토큰 이하, 예제 10개)
+2. Cyber 안내의 싣는 부분과 호스트 덧붙임 (4,000 토큰 이하)
 3. 능력 사양 (프로파일에 든 것만, 3,000 토큰 이하)
 4. 환경: OS, 작업 디렉터리, git 저장소 여부, 프로파일. 날짜와 시각은 넣지 않는다 (스크립트가 `time.now()`로 읽는다)
 
 Cyber 부분집합 안내
 
-- 정본은 cyber 패키지의 docs/agent-guide.md이고(`cyber doc --for-agents`와 같다), tars-agent는 호스트 덧붙임을 붙인다(ADR 0022). 모으기 전까지 스파이크는 prompt/cyber-subset.md를 쓴다. 안내의 예제는 테스트가 링크된 libcyber로 실제 실행한다. 런타임 버전이 바뀌어 예제가 깨지면 빌드가 실패한다.
+- 정본은 cyber 패키지의 docs/agent-guide.md이고(`cyber doc --for-agents`와 같다), tars-agent는 호스트 덧붙임(prompt/cyber-host.en.md)을 붙인다(ADR 0022). 머리말, "Principles", "Write this, not that"과 주제 표만 싣고, 나머지 절은 help(name)이 준다(ADR 0033). 안내의 예제는 테스트가 링크된 libcyber로 실제 실행한다. 런타임 버전이 바뀌어 예제가 깨지면 빌드가 실패한다.
 - 가르치는 범위: :=, int, float, bool, str, []T, Map, struct, if, for, while, fn, !T와 오류 처리, 문자열 보간 %{}, str 메서드, 표준 모듈 json, toon, regex, peg, time, path, random, test(여덟 모두 로더가 싣는다, 05 1층, ADR 0024, 0025, 0027, 0028, 0032). 가르치지 않는 것: move, 빌림(&T), ^T, 제너레이터, spawn, 템플릿.
 - 안내의 문구는 평가(eval/)의 실패 유형에서만 고친다.
-- 연 모듈의 API(함수 이름과 시그니처)는 안내에 싣지 않는다. cyber 패키지의 `docs/api.json`에서 허용 모듈만 걸러 준다(`cyber doc --api`와 같은 소스). 프롬프트에 둘지 help(name)으로 꺼내게 할지는 본체의 능력 설계 때 정한다.
+- 연 모듈의 API(함수 이름과 시그니처)는 안내에 싣지 않는다. cyber 패키지의 `docs/api.json`에서 허용 모듈만 걸러 준다(`cyber doc --api`와 같은 소스). help(모듈 이름)이 준다(ADR 0033).
 
 ## 프로젝트 지시 파일
 
