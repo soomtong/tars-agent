@@ -27,6 +27,8 @@ const Request = struct { kind: Kind, a: []u8, b: []u8 };
 var g_reqs: std.ArrayList(Request) = .empty;
 var g_calls: usize = 0;
 /// 이번 run에서 help가 돌려준 바이트. 출력 상한에 이만큼을 더해 안내가 잘리지 않게 한다.
+/// 스크립트가 help를 되풀이해 상한을 늘리지 못하게 더하는 몫은 max_help_bytes까지다.
+const max_help_bytes = 16 << 10;
 var g_help_bytes: usize = 0;
 
 fn takeStr(t: ?*c.CLThread) []u8 {
@@ -70,7 +72,10 @@ fn cap_help(t: ?*c.CLThread) callconv(.c) c.CLRet {
     const ret: *c.CLstr = @ptrCast(@alignCast(c.cl_thread_ret(t, @sizeOf(c.CLstr))));
     const name = takeStr(t);
     defer g_gpa.free(name);
-    const text = guide.help(g_gpa, name) catch "help failed: out of memory";
+    // 글은 cl_str_init이 VM으로 복사한다. VM 쪽 사본만 메모리 상한에 든다.
+    var arena: std.heap.ArenaAllocator = .init(g_gpa);
+    defer arena.deinit();
+    const text = guide.help(arena.allocator(), name) catch "help failed: out of memory";
     g_help_bytes += text.len;
     ret.* = c.cl_str_init(t, B(text));
     return c.CL_RET_OK;
@@ -278,7 +283,7 @@ pub fn runCode(code: []const u8) RunResult {
 
     // 4. 결과 조립: 출력, 마지막 표현식 값, 실패의 종류.
     var out: std.ArrayList(u8) = .empty;
-    const max = 6000 + g_help_bytes;
+    const max = 6000 + @min(g_help_bytes, max_help_bytes);
     if (g_out.items.len > max) {
         out.appendSlice(g_gpa, g_out.items[0..max]) catch {};
         out.print(g_gpa, "\n... output truncated ({d} bytes total)\n", .{g_out.items.len}) catch {};

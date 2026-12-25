@@ -106,7 +106,8 @@ pub fn help(gpa: std.mem.Allocator, name: []const u8) ![]const u8 {
         try writeApi(gpa, &out, name);
         return out.items;
     }
-    if (name.len > 0) try out.print(gpa, "There is no help for `{s}`. ", .{name});
+    // 긴 이름은 되돌려 주지 않는다.
+    if (name.len > 64) try out.appendSlice(gpa, "There is no help for that name. ") else if (name.len > 0) try out.print(gpa, "There is no help for `{s}`. ", .{name});
     try writeIndex(gpa, &out);
     return out.items;
 }
