@@ -2,7 +2,7 @@
 
 Cyber는 Python과 아주 비슷한 문법 구조를 가진다. 들여쓰기로 블록을 만들고, 줄바꿈으로 문장을 끝내고, `for`, `while`, `if`, `fn`, `use`, `print`를 거의 같은 감각으로 쓴다. 하지만 정적 타입이고 값 소유권이 있고 예외가 없다. 이런 부분들이 다르니까 코드를 구성할 때 본 문서를 참고한다. 모르는 문법은 Python 문법으로 추측하지 말고 아래 목록을 먼저 본다.
 
-기준 버전은 soomtong/cyber의 Cyber 0.5.16이다 (`cyber version`이 `Cyber 0.5.16`으로 시작하는 줄을 찍는다). 학습 데이터에 있는 옛 Cyber 문법(`my`, `dyn`, `func`, `throw`, `catch`, `'$(x)'`, `#[generator] fn f()`, symbol 리터럴 `@name`)은 틀렸다. `generator fn f()`와 `symbol.name`으로 쓴다.
+기준 버전은 soomtong/cyber의 Cyber 0.5.16-DEV다 (`cyber version`이 `Cyber 0.5.16-DEV`로 시작하는 줄을 찍는다). 릴리스 0.5.16은 아직 리터럴의 짝을 `key=value`로 썼다. 학습 데이터에 있는 옛 Cyber 문법(`my`, `dyn`, `func`, `throw`, `catch`, `'$(x)'`, `#[generator] fn f()`, symbol 리터럴 `@name`)은 틀렸다. `generator fn f()`와 `symbol.name`으로 쓴다.
 
 Cyber는 지금도 기능이 계속 추가되고 있다. 이 문서는 한 빌드에 맞춘 것이므로 더 새 빌드와 어긋날 수 있다. 문서를 사용하거나 고치기 전에 아래를 확인한다.
 
@@ -50,13 +50,13 @@ Cyber는 지금도 기능이 계속 추가되고 있다. 이 문서는 한 빌�
 - `import math`는 `use math`. 파일은 `use g 'geo.cy'`
 - 함수는 최상위에서만 선언한다. `if`, `for`, 다른 함수 안에서는 선언하지 못한다.
 - `class P:`는 `type P:`이고 아래에 `name str` 같은 필드를 둔다. 메서드는 `fn (&P) m():`이고 안에서 `self`를 쓴다. 값을 바꾸는 메서드는 `fn (&&P) m():`이다. `&P` 메서드는 숫자나 bool 필드는 바꿀 수 있지만 `str`, 목록, Map 필드는 바꾸지 못한다: 'Cannot replace a managed value through a shared borrow.'나 'Cannot borrow exclusively through a shared borrow.'는 그 메서드가 `&&P`여야 한다는 뜻이다.
-- `P(name='a', n=1)`은 `P{name='a', n=1}`. 필드는 `:`가 아니라 `=`로 준다.
+- `P(name='a', n=1)`은 `P{name: 'a', n: 1}`. 필드는 `=`가 아니라 `:`로 준다.
 - `print(a, b)`는 `print(x)`. 인자는 정확히 하나다. 여러 값은 보간으로 합친다.
 - `len(xs)`는 `xs.len()`. 메서드다. `xs.len`은 오류다.
 - `xs.append(1)`은 그대로 `xs.append(1)`(또는 `xs += 1`). `xs`를 그 자리에서 바꾸고 아무것도 돌려주지 않는다.
 - `x in xs`는 `xs.contains(x)`, Map은 `m.contains(k)`
 - `[1, 2, 3]`은 `{1, 2, 3}`. 목록은 첫 원소의 타입을 따르고(`[]int`) 나머지 원소도 그 타입이어야 한다. 빈 목록은 타입이 필요하다: `[]int{}`. 타입은 언제든 적어도 된다: `[]str{'a', 'b'}`.
-- `{"a": 1, "b": 2}`는 `Map[str, int]{a=1, b=2}`. 맨 이름은 문자열 키다. 식으로 계산한 키는 괄호로 감싼다: `Map[str, int]{(k)=1}`. 빈 Map은 `Map[str, int]{}`. 튜플 · struct도 키가 된다(`Map[Pt, int]`, 딕셔너리의 튜플 키). 필드가 같으면 같은 키다. `a == b`는 딕셔너리처럼 항목을 비교한다(순서 무관).
+- `{"a": 1, "b": 2}`는 `Map[str, int]{a: 1, b: 2}`. 맨 이름은 문자열 키다. 식으로 계산한 키는 괄호로 감싼다: `Map[str, int]{(k): 1}`. 빈 Map은 `Map[str, int]{}`. 튜플 · struct도 키가 된다(`Map[Pt, int]`, 딕셔너리의 튜플 키). 필드가 같으면 같은 키다. `a == b`는 딕셔너리처럼 항목을 비교한다(순서 무관).
 - `(1, 2)` 튜플은 이름 있는 튜플 `type Pt(x, y float)`이나 struct
 - `typing.NewType('UserId', int)`는 `type UserId(int)`. 값은 `UserId{5}`로 만들고 `u.0`이나 `int(u)`로 꺼낸다. 다른 newtype이나 `int`와 섞으면 컴파일 오류다. 수 newtype에 연산자가 필요하면 쓰는 연산자만 `with Ops[`+`, `<`]`로 본문에 적는다(`a > b`를 쓰면 `>`도). 맨 `with Ops`는 오류이고, 수와 곱하는 배율은 메서드로 선언한다.
 - `a, b = b, a + b`와 `a, b := 0, 1`은 Python처럼 된다. 오른쪽 값을 모두 계산한 뒤 대입한다. 함수는 여전히 값 하나를 돌려준다. 여럿이면 struct를 돌려준다.
@@ -171,7 +171,7 @@ names.sort(|a, b| counts[a] > counts[b] or (counts[a] == counts[b] and a < b))
 ## 값, 참조, 빌림
 
 - struct 대입은 복사다. Python 객체처럼 공유되지 않는다. `q := p; q.age = 9`는 p를 바꾸지 않는다.
-- 공유하려면 `^`로 힙에 올린다: `p := ^P{name='a', age=3}`. 필드는 `p.age`로 읽고 쓰고, 값 전체는 `p.*`.
+- 공유하려면 `^`로 힙에 올린다: `p := ^P{name: 'a', age: 3}`. 필드는 `p.age`로 읽고 쓰고, 값 전체는 `p.*`.
 - 참조에 연산자를 쓰면 `.*`를 거쳐서만 가리키는 값에 닿는다: `n.* += 2`, `out := ^[]str{}`이면 `out.* += 'x'`.
   목록을 제자리에서 바꾸는 메서드도 같다: `out.*.append('x')`, `out.*.remove(0)`.
 - 함수가 인자를 고치게 하려면 `fn inc(p &int)`로 선언하고 `inc(&a)`로 부른다.
@@ -230,7 +230,7 @@ for 'the cat and the hat'.split(' ') |w|:
 
 rows := []WordCount{}
 for counts |e|:
-    rows += WordCount{word=e.key, n=e.value}
+    rows += WordCount{word: e.key, n: e.value}
 rows.sort(|a, b| a.n > b.n or (a.n == b.n and a.word < b.word))
 for rows |r|:
     print('%{r.word}: %{r.n}')
@@ -249,7 +249,7 @@ fn (&&Account) deposit(n int):
 fn (&Account) summary() -> str:
     return '%{self.name}: %{self.balance}'
 
-a := Account{name='kim'}
+a := Account{name: 'kim'}
 a.deposit(50)
 b := a
 b.deposit(1)
@@ -342,7 +342,7 @@ print('%{x} %{shared.*}')
 대부분의 컴파일 오류는 고치는 법을 말한다. 예: `Did you mean `starts_with`?`, `Write `else cond:`, not `else if cond:`.`, `Unwrap it with `!` first`. 그대로 따른다. 아래 오류는 그렇지 않아서 원인과 고치는 법을 여기 적는다. 줄마다 오류의 첫 줄이다.
 
 - `Expected the end of the line or file, found ...`: `lambda x:`, 세미콜론. Cyber 문법으로 다시 쓴다.
-- `Expected an operand on the right.`: `i++`, `10 // 3`, 코드 뒤의 `//` 주석(줄 처음이면 `Unknown token: slash.`). `i += 1`, `/`, `--`로 쓴다.
+- `Expected an operand on the right.`: `i++`. `i += 1`로 쓴다.
 - `Expected `]`.`: 리스트 컴프리헨션. 덧붙이는 `for` 반복문으로 쓴다.
 - 함수 선언의 `Expected `,`.`: 기본값 매개변수. 빼고 오버로드를 더한다.
 - 호출의 `Expected `)`.`: 키워드 인자 `f(a=1)`. 위치로 넘긴다.

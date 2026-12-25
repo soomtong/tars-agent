@@ -2,7 +2,7 @@
 
 Cyber has a syntax structure very close to Python. Blocks are made by indentation, statements end at a newline, and you use `for`, `while`, `if`, `fn`, `use` and `print` with almost the same feel. But Cyber is statically typed, has value ownership, and has no exceptions. These parts differ, so consult this document when you compose code. Do not guess an unfamiliar construct from Python; check the lists below first.
 
-The reference version is Cyber 0.5.16 of soomtong/cyber (`cyber version` prints a line starting with `Cyber 0.5.16`). Older Cyber syntax in your training data (`my`, `dyn`, `func`, `throw`, `catch`, `'$(x)'`, `#[generator] fn f()`, the symbol literal `@name`) is wrong. Write `generator fn f()` and `symbol.name`.
+The reference version is Cyber 0.5.16-DEV of soomtong/cyber (`cyber version` prints a line starting with `Cyber 0.5.16-DEV`). The release 0.5.16 still wrote literal pairs as `key=value`. Older Cyber syntax in your training data (`my`, `dyn`, `func`, `throw`, `catch`, `'$(x)'`, `#[generator] fn f()`, the symbol literal `@name`) is wrong. Write `generator fn f()` and `symbol.name`.
 
 Cyber is still gaining features. This document matches one build and can fall behind a newer one. Before you use or edit this document, check the following.
 
@@ -50,13 +50,13 @@ Syntax. Each line is Python, then the Cyber form.
 - `import math` becomes `use math`. For a file: `use g 'geo.cy'`
 - A function is declared only at the top level, not inside `if`, `for` or another function.
 - `class P:` becomes `type P:` with fields such as `name str` below it. A method is `fn (&P) m():` and uses `self` inside. A method that changes the value is `fn (&&P) m():`. A `&P` method can write a number or bool field, but not a `str`, list or Map field: 'Cannot replace a managed value through a shared borrow.' or 'Cannot borrow exclusively through a shared borrow.' means that the method needs `&&P`.
-- `P(name='a', n=1)` becomes `P{name='a', n=1}`. A field is set with `=`, not `:`.
+- `P(name='a', n=1)` becomes `P{name: 'a', n: 1}`. A field is set with `:`, not `=`.
 - `print(a, b)` becomes `print(x)`. It takes exactly one argument. Join values with interpolation.
 - `len(xs)` becomes `xs.len()`. It is a method. `xs.len` is an error.
 - `xs.append(1)` stays `xs.append(1)` (or `xs += 1`). It changes `xs` in place and returns nothing.
 - `x in xs` becomes `xs.contains(x)`, and for a Map `m.contains(k)`
 - `[1, 2, 3]` becomes `{1, 2, 3}`. The list takes the type of its first element (`[]int`), and every other element must have that type. An empty list needs the type: `[]int{}`. You can always write the type: `[]str{'a', 'b'}`.
-- `{"a": 1, "b": 2}` becomes `Map[str, int]{a=1, b=2}`. A bare name is a string key. Put an expression key in parentheses: `Map[str, int]{(k)=1}`. An empty Map is `Map[str, int]{}`. A tuple or struct is a key too (`Map[Pt, int]`, for a dict keyed by tuples); keys with equal fields are the same key. `a == b` compares the entries like dicts do (in any order).
+- `{"a": 1, "b": 2}` becomes `Map[str, int]{a: 1, b: 2}`. A bare name is a string key. Put an expression key in parentheses: `Map[str, int]{(k): 1}`. An empty Map is `Map[str, int]{}`. A tuple or struct is a key too (`Map[Pt, int]`, for a dict keyed by tuples); keys with equal fields are the same key. `a == b` compares the entries like dicts do (in any order).
 - `(1, 2)` tuple becomes `type Pt(x, y float)` for a named tuple, or a struct
 - `typing.NewType('UserId', int)` becomes `type UserId(int)`. Make one with `UserId{5}` and read it with `u.0` or `int(u)`. Mixing it with another newtype or an `int` is a compile error. A number newtype that needs operators lists exactly the ones it uses in its body: `with Ops[`+`, `<`]` (add `>` if the code writes `a > b`). A bare `with Ops` is an error; scaling by a number is a method.
 - `a, b = b, a + b` and `a, b := 0, 1` work as in Python: every value on the right is computed before any assignment. A function still returns one value; return a struct for more.
@@ -171,7 +171,7 @@ This host loads the json, toon, regex, peg, time, path, random and test modules 
 ## Values, references, borrows
 
 - Struct assignment copies. It is not shared like a Python object. `q := p; q.age = 9` does not change p.
-- To share, lift the value to the heap with `^`: `p := ^P{name='a', age=3}`. Read and write fields as `p.age`, and use `p.*` for the whole value.
+- To share, lift the value to the heap with `^`: `p := ^P{name: 'a', age: 3}`. Read and write fields as `p.age`, and use `p.*` for the whole value.
 - An operator on a reference works on the value it points to only through `.*`: `n.* += 2`, `out.* += 'x'` for `out := ^[]str{}`.
   The same holds for a method that changes the list in place: `out.*.append('x')`, `out.*.remove(0)`.
 - To let a function modify an argument, declare `fn inc(p &int)` and call `inc(&a)`.
@@ -230,7 +230,7 @@ for 'the cat and the hat'.split(' ') |w|:
 
 rows := []WordCount{}
 for counts |e|:
-    rows += WordCount{word=e.key, n=e.value}
+    rows += WordCount{word: e.key, n: e.value}
 rows.sort(|a, b| a.n > b.n or (a.n == b.n and a.word < b.word))
 for rows |r|:
     print('%{r.word}: %{r.n}')
@@ -249,7 +249,7 @@ fn (&&Account) deposit(n int):
 fn (&Account) summary() -> str:
     return '%{self.name}: %{self.balance}'
 
-a := Account{name='kim'}
+a := Account{name: 'kim'}
 a.deposit(50)
 b := a
 b.deposit(1)
@@ -342,7 +342,7 @@ print('%{x} %{shared.*}')
 Most compile errors say how to fix the code, for example `Did you mean `starts_with`?`, `Write `else cond:`, not `else if cond:`.`, `Unwrap it with `!` first`. Follow those. The errors below do not, so the cause and the fix are given here. Each line is the first line of the error.
 
 - `Expected the end of the line or file, found ...`: `lambda x:`, a semicolon. Rewrite in Cyber syntax.
-- `Expected an operand on the right.`: `i++`, `10 // 3`, a `//` comment after code (on its own line: `Unknown token: slash.`). Write `i += 1`, `/`, `--`.
+- `Expected an operand on the right.`: `i++`. Write `i += 1`.
 - `Expected `]`.`: a list comprehension. Write a `for` loop that appends.
 - `Expected `,`.` in a function declaration: a default parameter value. Remove it and add an overload.
 - `Expected `)`.` in a call: a keyword argument `f(a=1)`. Pass it by position.
