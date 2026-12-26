@@ -11,7 +11,7 @@
 - [x] 실행 모델 CodeAct + Cyber (ADR 0001), 호스트는 Zig + libcyber (ADR 0002)
 - [x] 초기 요구사항 대조 (09 문서)
 - [x] 명세 재검토와 열린 질문 결정 (ADR 0004~0009, 2026-11-10)
-- [x] cyber 기준 빌드 반영: 0.5.16 뒤 프리릴리스 `90807512`. 스파이크 의존은 가장 새 빌드를 따르고(ADR 0023), s1, 안내의 코드 블록을 이 커밋의 CLI와 세션에서 확인했다. CodeAct 비교의 최신 회차는 0.4.18이다(검토 문서 5.5). 스파이크의 호스트 로더는 허용 목록이다(ADR 0026) (2026-12-25)
+- [x] cyber 기준 빌드 반영: 0.5.16 뒤 master `948b3d9e`. 스파이크 의존은 가장 새 빌드를 따르고(ADR 0023), s1, 안내의 코드 블록을 이 커밋의 세션에서 확인했다. CodeAct 비교의 최신 회차는 0.4.18이다(검토 문서 5.5). 스파이크의 호스트 로더는 허용 목록이다(ADR 0026) (2026-12-27)
 
 ## M0 증명
 
@@ -59,6 +59,8 @@
 - [ ] 안내에 더할지 정한다(크기 목표와 함께): `s.split_once` · `strip_prefix` · `strip_suffix`, `Set[T]`, 문자열을 `s += t` 대신 `[]str`와 `join('')`로 모으기, 값을 주는 `switch` 식, 다음 줄의 `.method()` 체인. 모두 0.5.13 세션(`s1 replay`)에서 돈다(`strip_suffix`만 탐침하지 않았다)
 - [ ] CodeAct 비교를 0.5.16으로 다시 돌릴지 정한다(제공자 비용, 최신 회차 0.4.18). 고친 안내의 int · float 문장과 `|&&x|`가 모델 출력에 닿는지 본다
 - [x] cyber 0.5.13 뒤 변경(2026-12-22, master, 릴리스 전, cyber `docs/releases/unreleased.md`의 "언어")을 다음 빌드에서 반영한다. choice의 `switch` 한 갈래에 여러 case(`case .int, .float:`, payload 타입이 같으면 `case .a, .b |x|`)를 쓸 수 있다(전에는 'TODO' 컴파일 오류). 안내의 `switch` 절에 한 줄 더할지 본다. `os.File`을 `spawn`으로 보낼 수 있다(세션은 `os`를 싣지 않아 닿지 않는다) (2026-12-24, 0.5.15로 올리며 닫음: 안내 예제 9의 제목에 여러 case를 적었다)
+- [ ] `latest` 태그나 새 릴리스가 `948b3d9e`를 담으면 두 스파이크의 의존을 `ref=master`에서 그 태그로 옮긴다(릴리스면 `.dev = false`)
+- [x] cyber `90807512` 뒤의 깨지는 변경: str 매개변수는 호출한 쪽이 빌려 준다(master `948b3d9e`, 릴리스 전, cyber `docs/releases/unreleased.md`의 "임베딩(C API)"). 두 스파이크에서 매개변수에 부르던 `cl_str_deinit`을 지우고, 힙 문자열을 넘기는 s1 검사 6m2를 더하고, 01, 03, 08과 검토 문서의 규약을 고쳤다. 안내 두 판에는 닿는 문장이 없다 (2026-12-27)
 - [x] cyber 0.5.16 뒤 변경(2026-12-24 ~ 25, master `90807512`까지, 릴리스 전, cyber `docs/releases/unreleased.md`의 "컴파일러" · "임베딩(C API)")을 다음 빌드에서 반영한다. 문구는 그 커밋의 CLI와 REPL로 확인했다. (2026-12-25, 의존을 `90807512`로 올리며 닫음)
   - 깨지는 변경: 맵과 구조체 리터럴의 짝은 `key: value`다(`P{x: 1}`, `{(k): 1}`). 안내 두 판을 고쳤다. `print`도 `P{x: 1}`로 찍는다
   - 안내 두 판의 오류 표 345행을 고친다. `10 // 3`과 코드 뒤의 `//` 주석은 'A comment starts with `--`, not `//`. To divide integers, use `/`, which rounds toward zero.', 줄 처음의 `//`는 'A comment starts with `--`, not `//`.', `/*`는 'A comment starts with `--`, not `/*`. It ends with the line, so start each line of the comment with `--`.'다. 문구가 고칠 길을 말하므로 'Expected an operand on the right.' 줄에는 `i++`만 남긴다. 검토 문서 5.5의 `Unknown token: slash` 줄도 같이 본다

@@ -32,10 +32,8 @@ const max_help_bytes = 16 << 10;
 var g_help_bytes: usize = 0;
 
 fn takeStr(t: ?*c.CLThread) []u8 {
-    var s = c.cl_thread_str(t);
-    const copy = g_gpa.dupe(u8, S(c.cl_str_bytes(s))) catch unreachable;
-    c.cl_str_deinit(t, &s);
-    return copy;
+    // str 매개변수는 호출한 쪽이 빌려 준다. 함수가 돌아올 때까지만 유효하므로 복사하고, 놓지 않는다.
+    return g_gpa.dupe(u8, S(c.cl_str_bytes(c.cl_thread_str(t)))) catch unreachable;
 }
 // 호스트 함수의 인자 읽기는 순서가 정해져 있다: 반환 슬롯(cl_thread_ret)을 먼저, 그다음 매개변수를 선언 순서대로.
 // 순서를 어기면 프로세스가 죽는다(스파이크에서 겪었다). 본체에서는 생성된 바인딩 층 한 곳이 이 순서를 책임진다.

@@ -53,10 +53,8 @@ fn clearRequests() void {
 }
 
 fn takeStr(t: ?*c.CLThread) []u8 {
-    var s = c.cl_thread_str(t);
-    const copy = g_gpa.dupe(u8, S(c.cl_str_bytes(s))) catch unreachable;
-    c.cl_str_deinit(t, &s); // 값 매개변수는 호스트가 소유한다
-    return copy;
+    // str 매개변수는 호출한 쪽이 빌려 준다. 함수가 돌아올 때까지만 유효하므로 복사하고, 놓지 않는다.
+    return g_gpa.dupe(u8, S(c.cl_str_bytes(c.cl_thread_str(t)))) catch unreachable;
 }
 
 fn newRequest(t: ?*c.CLThread, ret: *c.CLValue, future_spec: []const u8, kind: Kind, a: []u8, b: []u8) ?*c.CLFuture {
@@ -407,19 +405,16 @@ fn replay(path: []const u8, no_validate: bool) void {
 // 매개변수 먼저 읽기: cyber.h는 반환 슬롯(cl_thread_ret)을 매개변수 앞이나 뒤에 받아도 된다고 적는다.
 // 매개변수를 먼저 읽는 호스트 함수를 호출 경로마다 불러 같은 값이 나오는지 본다(검사 6m).
 fn cap_params_first(t: ?*c.CLThread) callconv(.c) c.CLRet {
-    var s = c.cl_thread_str(t);
+    const s = c.cl_thread_str(t);
     const ret: *i64 = @ptrCast(@alignCast(c.cl_thread_ret(t, @sizeOf(i64))));
     ret.* = @intCast(S(c.cl_str_bytes(s)).len);
-    c.cl_str_deinit(t, &s);
     return c.CL_RET_OK;
 }
 fn cap_less_params_first(t: ?*c.CLThread) callconv(.c) c.CLRet {
-    var a = c.cl_thread_str(t);
-    var b = c.cl_thread_str(t);
+    const a = c.cl_thread_str(t);
+    const b = c.cl_thread_str(t);
     const ret: *bool = @ptrCast(@alignCast(c.cl_thread_ret(t, @sizeOf(bool))));
     ret.* = std.mem.order(u8, S(c.cl_str_bytes(a)), S(c.cl_str_bytes(b))) == .lt;
-    c.cl_str_deinit(t, &a);
-    c.cl_str_deinit(t, &b);
     return c.CL_RET_OK;
 }
 fn orderLoader(vm: ?*c.CLVM, mod: ?*c.CLSym, uri: c.CLBytes, res: [*c]c.CLLoaderResult) callconv(.c) bool {
@@ -430,7 +425,7 @@ fn orderLoader(vm: ?*c.CLVM, mod: ?*c.CLSym, uri: c.CLBytes, res: [*c]c.CLLoader
         res.*.manage_src = false;
         return true;
     }
-    return c.cl_default_loader(vm, mod, uri, res);
+    return loader(vm, mod, uri, res);
 }
 const order_forms = [_]struct { name: []const u8, src: []const u8, want: []const u8 }{
     .{ .name = "직접", .src = "use order\nprint(order.first('hello'))\n", .want = "5" },
@@ -438,6 +433,27 @@ const order_forms = [_]struct { name: []const u8, src: []const u8, want: []const
     .{ .name = "함수 union 값", .src = "use order\ntype F = fn(str) -> int\nvar g Func[F] = order.first\nprint(g('hello'))\n", .want = "5" },
     .{ .name = "sort", .src = "use order\nxs := {'b', 'c', 'a'}\nxs.sort(order.less)\nprint(xs)\n", .want = "{'a', 'b', 'c'}" },
 };
+
+// 힙 문자열: 리터럴은 버퍼가 없어 소유권 실수가 드러나지 않으므로 실행 중에 만든 문자열을 넘긴다(검사 6m2).
+// 넘긴 문자열은 호출 뒤에 다시 읽는다. 호스트가 놓았다면 Debug로 빌드한 cyber가 double free로 멈춘다.
+const heap_str_defs =
+    \\use fs
+    \\use proc
+    \\use order
+    \\fn once() -> !str:
+    \\    path := '/tmp/tars-agent-s1/' + 'h'.repeat(40)
+    \\    text := 'body '.repeat(20)
+    \\    cmd := 'echo ' + 'e'.repeat(40)
+    \\    fs.write(path, text)!
+    \\    back := fs.read(path)!
+    \\    said := proc.exec(cmd)!
+    \\    n := order.first(text)
+    \\    lt := order.less(path, text)
+    \\    return '%{back == text} %{said.trim() == 'e'.repeat(40)} %{n} %{lt} %{path.len()} %{text.len()} %{cmd.len()}'
+    \\
+;
+const heap_str_call = "print(once() !else 'ERR')\n";
+const heap_str_want = "true true 100 true 59 100 45";
 
 // spawn 관찰: 스레드 안의 능력 호출, 스레드 안의 무한 루프와 상한.
 fn spawnProbe() void {
@@ -887,6 +903,26 @@ pub fn main(init: std.process.Init) !void {
             got.print(g_gpa, "{s}={s} ", .{ f.name, if (ok) out else codeName(r.code) }) catch {};
         }
         check("6m. 매개변수를 먼저 읽는 호스트 함수: 직접, 함수 포인터 값, 함수 union 값, sort가 부르는 함수", all, "{s}", .{got.items});
+    }
+
+    // 6m2. str 매개변수는 호출한 쪽이 빌려 주고 놓는다: 힙 문자열로 불러도 두 번 놓거나 새지 않는다
+    {
+        const vm = c.cl_vm_init() orelse @panic("cl_vm_init: out of memory");
+        defer c.cl_vm_deinit(vm);
+        c.cl_vm_set_loader(vm, orderLoader);
+        c.cl_vm_set_printer(vm, printer);
+        const main_t = c.cl_vm_main_thread(vm);
+        const r0 = run(vm, heap_str_defs, .{});
+        var ok = r0.code == c.CL_SUCCESS;
+        var first_live: usize = 0;
+        var live: usize = 0;
+        for (0..10) |n| {
+            const r = run(vm, heap_str_call, .{});
+            ok = ok and r.code == c.CL_SUCCESS and std.mem.eql(u8, std.mem.trim(u8, g_out.items, "\n"), heap_str_want);
+            live = c.cl_thread_count_objects(main_t);
+            if (n == 0) first_live = live;
+        }
+        check("6m2. 힙 문자열을 str 매개변수로: read, write, exec, first, less", ok and live == first_live, "정의={s} 출력={s} live objects 1회 뒤={d} 10회 뒤={d}", .{ codeName(r0.code), std.mem.trim(u8, g_out.items, "\n"), first_live, live });
     }
 
     // 6n. 오류 복구(0.4.15 재릴리스): 세션 VM의 검증이 오류를 모두 돌려주는가.

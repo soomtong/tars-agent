@@ -1,10 +1,17 @@
-# HANDOFF: 리터럴의 짝을 `key: value`로 (2026-12-25)
+# HANDOFF: str 매개변수를 빌려 받는 C API로 (2026-12-27)
 
 ## 목표
 
 tars-linux용 내장 AI 코딩 에이전트 tars-agent. 본보기는 Claude Code이고, 다른 점은 모델이 JSON 도구 호출 대신 Cyber 스크립트를 써서 실행하는 CodeAct 방식이라는 것이다. 호스트는 Zig 0.17.1, 런타임은 libcyber(soomtong/cyber) 정적 링크. 본체 코드는 아직 없다. 버릴 스파이크 코드가 spike/에 있다.
 
-이번 세션(2026-12-25, cyber 저장소 쪽 세션이 대신 함, 사용자: "map literal and struct field using colon. Apply this into tars agent project"): cyber 0.5.16 뒤의 커밋 `90807512`로 옮김.
+이번 세션(2026-12-27, 사용자가 cyber의 깨지는 변경을 전달): cyber master `948b3d9e`로 옮김.
+- 깨지는 변경: `cl_thread_str`로 받은 str 매개변수는 호출한 쪽이 빌려 주고 놓는다. 두 스파이크의 `takeStr`과 s1의 `cap_params_first`, `cap_less_params_first`에서 `cl_str_deinit`을 지웠다. `takeStr`은 전부터 바이트를 호스트 메모리로 복사하므로 요청 표에 남는 문자열은 안전하다.
+- s1 57개 통과(새 검사 6m2). 옛 검사는 리터럴만 넘겨 고치기 전 코드도 Debug에서 통과했다. 6m2는 힙 문자열을 넘기고, 고치기 전 코드에 붙이면 `Double free` panic으로 멈춘다.
+- cyber를 Debug로 빌드한 임시 사본에서 s1 전체와 s2의 read, write, exec, help를 확인했다(double free 없음, 되풀이해도 살아 있는 객체 0). 저장소의 build.zig는 cyber를 ReleaseFast로 받는다.
+- 안내의 코드 블록 22개가 세션에서 통과, x86_64 교차 빌드(s1, s2), 시스템 프롬프트는 8,028바이트 그대로. 안내 두 판에는 고칠 문장이 없었다. CLI로는 확인하지 않았고 CodeAct 비교도 돌리지 않았다.
+- `latest` 태그(`76a943da`)가 이 커밋을 담지 않아 `ref=master`로 받았다. 태그가 따라오면 옮긴다(TODO).
+
+앞선 세션(2026-12-25, cyber 저장소 쪽 세션이 대신 함, 사용자: "map literal and struct field using colon. Apply this into tars agent project"): cyber 0.5.16 뒤의 커밋 `90807512`로 옮김.
 - 깨지는 변경: 맵과 구조체 리터럴의 짝이 `P{x: 1}`, `Map[str, int]{a: 1}`이다. 옛 `P{x=1}`은 파스 오류다. 안내 두 판과 03, 검토 문서 8절의 표를 고쳤다. 오류 표의 `//` 주석 항목은 새 문구가 고칠 길을 말해 뺐다. 영문판 26,756바이트.
 - 두 스파이크의 의존을 이 커밋으로 올리고 `.dev = true`로 바꿨다. 릴리스 0.5.16은 새 표기를 읽지 못하므로 안내와 의존을 함께 올려야 한다. URL의 ref는 `latest`지만 받는 것은 적힌 커밋이다. 다음 릴리스가 나오면 태그로 옮기고 `.dev = false`로 되돌린다. `.url`을 손으로 고치면 `.hash`도 고쳐야 한다(해시가 옛것이면 zig가 조용히 옛 패키지를 쓴다).
 - 안내를 스킬처럼 나눔(ADR 0033, 사용자 결정): s2가 agent-guide.md의 머리말과 두 절만 싣고 나머지와 모듈 API는 `help(name)`이 준다. 시스템 프롬프트 8,028바이트. `s2 --print-system`과 `--scripts`로 제공자 없이 확인했다. 다음: 통째 안내(`--guide`)와 나눈 안내의 CodeAct 비교를 돌릴지 사용자가 정한다(제공자 비용).
