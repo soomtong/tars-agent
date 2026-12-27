@@ -8,7 +8,9 @@ tars-linux용 내장 AI 코딩 에이전트 tars-agent. 본보기는 Claude Code
 - 깨지는 변경: `cl_thread_str`로 받은 str 매개변수는 호출한 쪽이 빌려 주고 놓는다. 두 스파이크의 `takeStr`과 s1의 `cap_params_first`, `cap_less_params_first`에서 `cl_str_deinit`을 지웠다. `takeStr`은 전부터 바이트를 호스트 메모리로 복사하므로 요청 표에 남는 문자열은 안전하다.
 - s1 57개 통과(새 검사 6m2). 옛 검사는 리터럴만 넘겨 고치기 전 코드도 Debug에서 통과했다. 6m2는 힙 문자열을 넘기고, 고치기 전 코드에 붙이면 `Double free` panic으로 멈춘다.
 - cyber를 Debug로 빌드한 임시 사본에서 s1 전체와 s2의 read, write, exec, help를 확인했다(double free 없음, 되풀이해도 살아 있는 객체 0). 저장소의 build.zig는 cyber를 ReleaseFast로 받는다.
-- 안내의 코드 블록 22개가 CLI(이 커밋에서 빌드)와 세션에서 통과, agent-guide.md 13개는 CLI에서 모두 통과, x86_64 교차 빌드(s1, s2), 시스템 프롬프트는 8,028바이트 그대로. 안내 두 판에는 고칠 문장이 없었다. CodeAct 비교는 돌리지 않았다.
+- 안내의 코드 블록 22개가 CLI(이 커밋에서 빌드)와 세션에서 통과, agent-guide.md 13개는 CLI에서 모두 통과, x86_64 교차 빌드(s1, s2), 시스템 프롬프트는 8,028바이트 그대로. 안내 두 판에는 고칠 문장이 없었다. CodeAct 비교도 이 커밋으로 돌렸다(검토 문서 5.6, 원자료 spike/s2/out/0.5.16-948b3d9e/): 42개 모두 통과, 컴파일 오류 52건에서 81건, CodeAct의 입력 토큰은 줄었다. 안내도 나눈 판으로 바뀌어 원인을 가를 수 없다.
+- 열린 결함 하나: 세션에서 `fn main()`이 성공한 뒤 `main` 없는 입력이 모두 거절된다. `90807512`에서도 같다. 요청서 docs/requests/cyber-948b3d9e-main-in-session.md. 본체 첫 단계 전에 닫는다(ADR 0019).
+- 다음에 사용자가 정할 것: 통째 안내(`--guide`)로도 같은 비교를 돌릴지(TODO).
 - `latest` 태그(`76a943da`)가 이 커밋을 담지 않아 `ref=master`로 받았다. 태그가 따라오면 옮긴다(TODO).
 
 앞선 세션(2026-12-25, cyber 저장소 쪽 세션이 대신 함, 사용자: "map literal and struct field using colon. Apply this into tars agent project"): cyber 0.5.16 뒤의 커밋 `90807512`로 옮김.
