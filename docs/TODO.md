@@ -55,7 +55,7 @@
 - [x] `path` 모듈(0.4.14, join, base, dir, ext, stem, normalize, is_absolute). 파일 시스템을 보지 않는 문자열 함수라 연다. 스파이크 로더에서 열었다. s1 검사 7a3 (ADR 0027, 2026-11-17)
 - [ ] C3 임베딩 옵션: `os`를 호스트 콜백으로 받기(ADR 0026의 방향 D). 모듈 허용 표는 호스트 로더로 되므로 올리지 않는다
 - [ ] 수시: 프로세스를 죽이는 경로 수정
-- [ ] 세션에 새 표준 모듈을 열지 정한다(사용자 결정, ADR 필요, ADR 0026의 허용 목록). 순수 계산이라 후보인 것: `csv`, `toml`, `encoding`, `url`, `binary`, `compress`(cyber 0.5.11). `hash`(`hash.file`)와 `glob`은 파일에, `term`은 환경 변수에 닿으니 그대로 열 수 없다. `retry`는 대기가 스텝 시간 제한과 맞는지 먼저 본다
+- [ ] 세션에 새 표준 모듈을 열지 정한다(사용자 결정, ADR 필요, ADR 0026의 허용 목록). 순수 계산이라 후보인 것: `csv`, `toml`, `encoding`, `url`, `binary`, `compress`(cyber 0.5.11), `nd`(수의 배열과 통계, `math`만 쓴다. cyber 0.5.17 뒤 master). `nd`는 마스크를 주는 `==` 대신 `a.equal(b)`를 쓰므로 열면 안내에 적는다. `hash`(`hash.file`)와 `glob`은 파일에, `term`은 환경 변수에 닿으니 그대로 열 수 없다. `retry`는 대기가 스텝 시간 제한과 맞는지 먼저 본다
 - [ ] 안내에 더할지 정한다(크기 목표와 함께): `s.split_once` · `strip_prefix` · `strip_suffix`, `Set[T]`, 문자열을 `s += t` 대신 `[]str`와 `join('')`로 모으기, 값을 주는 `switch` 식, 다음 줄의 `.method()` 체인. 모두 0.5.13 세션(`s1 replay`)에서 돈다(`strip_suffix`만 탐침하지 않았다)
 - [x] CodeAct 비교를 `948b3d9e`로 다시 돌렸다(검토 문서 5.6): 42개 모두 통과, 컴파일 오류 52건에서 81건, 입력 토큰은 줄었다 (2026-12-27)
 - [ ] 세션의 `main` 결함을 닫는다(docs/requests/cyber-948b3d9e-main-in-session.md, ADR 0019). 고친 빌드를 받으면 s1 검사로 넣는다
