@@ -1,11 +1,11 @@
-# HANDOFF: cyber 60292ebf와 numeric 모듈 (2026-12-30)
+# HANDOFF: cyber 5ec41316과 numeric 모듈 (2026-12-30)
 
 ## 목표
 
 tars-linux용 내장 AI 코딩 에이전트 tars-agent. 본보기는 Claude Code이고, 다른 점은 모델이 JSON 도구 호출 대신 Cyber 스크립트를 써서 실행하는 CodeAct 방식이라는 것이다. 호스트는 Zig 0.17.1, 런타임은 libcyber(soomtong/cyber) 정적 링크. 본체 코드는 아직 없다. 버릴 스파이크 코드가 spike/에 있다.
 
-이번 세션(2026-12-30, cyber 저장소 쪽 세션이 대신 함, 사용자: "tars-agent 관련 작업을 여기에서 수행", "numeric 모듈 허용합니다"): cyber master `60292ebf`(0.5.17 뒤)로 옮기고 `numeric`을 열었다.
-- 호스트 코드에서 바뀐 것은 허용 목록뿐이다(s1, s2의 로더, s2의 help 모듈 목록. ADR 0034). s1 59개 통과(새 검사 7a6, 7a7: 메모리 상한과 연료가 `numeric`의 네이티브 커널에도 든다), s2의 시험과 `--print-system`(8,039바이트), x86_64 교차 빌드(s1, s2, 임시 경로에).
+이번 세션(2026-12-30, cyber 저장소 쪽 세션이 대신 함, 사용자: "tars-agent 관련 작업을 여기에서 수행", "numeric 모듈 허용합니다"): cyber master `5ec41316`(0.5.17 뒤)로 옮기고 `numeric`을 열었다.
+- 호스트 코드에서 바뀐 것은 허용 목록뿐이다(s1, s2의 로더, s2의 help 모듈 목록. ADR 0034). s1 59개 통과(새 검사 7a6, 7a7: 메모리 상한과 연료가 `numeric`의 네이티브 커널에도 든다. 빈 배열에서 끝나지 않던 cyber N-285를 찾아 고친 뒤의 커밋이다), s2의 시험과 `--print-system`(8,039바이트), x86_64 교차 빌드(s1, s2, 임시 경로에).
 - 깨지는 변경(cyber 등록부 N-244, N-254, N-260, N-265, N-272, N-274, N-282): 안내 두 판과 agent-guide.md의 코드 블록, 오류 표 항목을 옛 의존과 새 의존에서 돌려 견줬다. 안내에 틀린 문장은 없었다(검토 문서 8절). 안내는 기준 버전 줄과 싣는 모듈 줄만 고쳤다.
 - 열린 결함: 세션에서 `fn main()`이 성공한 뒤 `main` 없는 입력이 거절되는 것이 이 빌드에도 있다(docs/requests/cyber-948b3d9e-main-in-session.md). 본체 첫 단계 전에 닫는다(ADR 0019).
 - CodeAct 비교는 다시 돌리지 않았다(최신 회차 `948b3d9e`). `latest`나 다음 릴리스 태그가 이 커밋을 담으면 의존을 옮긴다(TODO).

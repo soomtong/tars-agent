@@ -1051,8 +1051,11 @@ pub fn main(init: std.process.Init) !void {
         const r1k = run(vm, "print(numeric.ones(3000, 3000).matmul(numeric.ones(3000, 3000)).sum())\n", .{});
         const ms_n = nowMs() - t_n;
         c.cl_vm_set_fuel(vm, 0);
+        // 원소가 없는 배열의 긴 차원은 메모리에 묶이지 않는다. 0.5.17 뒤 `60292ebf`는 여기서 끝나지 않았다 (cyber N-285).
+        const r1z = run(vm, "e := numeric.zeros(int.max, 0)\nprint((e + 1).equal(e.copy()))\n", .{});
+        const ok_z = r1z.code == c.CL_SUCCESS and std.mem.eql(u8, g_out.items, "true\n");
         const r1l = run(vm, "print(numeric.ones(3).sum())\n", .{});
-        check("7a7. numeric의 커널도 상한을 받는다: 80 GB 배열은 OutOfMemory, 큰 matmul은 연료로 멈추고 VM은 산다", oom_n and r1k.code == c.CL_ERROR_INTERRUPT and r1l.code == c.CL_SUCCESS and std.mem.eql(u8, g_out.items, "3.0\n"), "메모리={s}, 연료={s} {d}ms, 다음 eval={s}", .{ msg_b, codeName(r1k.code), ms_n, codeName(r1l.code) });
+        check("7a7. numeric의 커널도 상한을 받는다: 80 GB 배열은 OutOfMemory, 큰 matmul은 연료로 멈추고, 빈 배열의 긴 차원을 돌지 않고, VM은 산다", oom_n and ok_z and r1k.code == c.CL_ERROR_INTERRUPT and r1l.code == c.CL_SUCCESS and std.mem.eql(u8, g_out.items, "3.0\n"), "메모리={s}, 연료={s} {d}ms, 빈 배열={}, 다음 eval={s}", .{ msg_b, codeName(r1k.code), ms_n, ok_z, codeName(r1l.code) });
         const r2 = run(vm, "use os\nprint(os.cwd())\n", .{});
         check("7b. use os: 라이브러리에 없는 모듈", r2.code == c.CL_ERROR_COMPILE, "code={s} | {s}", .{ codeName(r2.code), firstLine(errorSummary(vm)) });
         const r3 = run(vm, "p := Ptr[int](0)\nprint(p.*)\n", .{});
