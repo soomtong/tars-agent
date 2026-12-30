@@ -2,7 +2,7 @@
 
 Cyber는 Python과 아주 비슷한 문법 구조를 가진다. 들여쓰기로 블록을 만들고, 줄바꿈으로 문장을 끝내고, `for`, `while`, `if`, `fn`, `use`, `print`를 거의 같은 감각으로 쓴다. 하지만 정적 타입이고 값 소유권이 있고 예외가 없다. 이런 부분들이 다르니까 코드를 구성할 때 본 문서를 참고한다. 모르는 문법은 Python 문법으로 추측하지 말고 아래 목록을 먼저 본다.
 
-기준 버전은 soomtong/cyber의 Cyber 0.5.17-DEV다 (`cyber version`이 `Cyber 0.5.17-DEV`로 시작하는 줄을 찍는다). 릴리스 0.5.16은 아직 리터럴의 짝을 `key=value`로 썼다. 학습 데이터에 있는 옛 Cyber 문법(`my`, `dyn`, `func`, `throw`, `catch`, `'$(x)'`, `#[generator] fn f()`, symbol 리터럴 `@name`)은 틀렸다. `generator fn f()`와 `symbol.name`으로 쓴다.
+기준 버전은 soomtong/cyber의 Cyber 0.5.18이다 (`cyber version`이 `Cyber 0.5.18`로 시작하는 줄을 찍는다). 릴리스 0.5.16은 아직 리터럴의 짝을 `key=value`로 썼다. 학습 데이터에 있는 옛 Cyber 문법(`my`, `dyn`, `func`, `throw`, `catch`, `'$(x)'`, `#[generator] fn f()`, symbol 리터럴 `@name`)은 틀렸다. `generator fn f()`와 `symbol.name`으로 쓴다.
 
 Cyber는 지금도 기능이 계속 추가되고 있다. 이 문서는 한 빌드에 맞춘 것이므로 더 새 빌드와 어긋날 수 있다. 문서를 사용하거나 고치기 전에 아래를 확인한다.
 
@@ -150,7 +150,7 @@ names.sort(|a, b| counts[a] > counts[b] or (counts[a] == counts[b] and a < b))
 
 리스트 컴프리헨션, `lambda` 키워드(람다는 `|a, b| a + b`이고 타입이 정해진 자리에서만 쓴다), 제너레이터 식, 데코레이터, `with`, `try/except`, `raise`, 상속, `*args`, `**kwargs`, `xs.map`, `xs.filter`, `abs`, `sum`, `sorted`, `enumerate`, `zip`, f-string, 삼항 `?:`, 세미콜론, `i++`.
 
-이 호스트는 json, toon, regex, peg, time, path, random, numeric, test 모듈을 싣는다(`use json`). `numeric`은 작은 numpy 같은 1 · 2차원 `float` 배열이다: `m := numeric.matrix({{1, 2}, {3, 4}})`, `m.mean({axis: 0})`, `m[.., 0]`. 두 배열은 `a.equal(b)`로 견준다. `a == b`는 마스크를 준다.
+이 호스트는 json, toon, regex, peg, time, path, random, numeric, test 모듈을 싣는다(`use json`). `numeric`은 작은 numpy 같은 1 · 2차원 `float` 배열이다: `m := numeric.matrix({{1, 2}, {3, 4}})`, `m.mean({axis: 0})`, `m[.., 0]`. 첫 열로 정렬은 `m.take_rows(m[.., 0].argsort())`, 정수 배열은 `numeric.vector(int, {1, 2})`다. 두 배열은 `a.equal(b)`로 견준다. `a == b`는 마스크를 준다.
 
 ## 오류와 Option (예외 대신)
 
