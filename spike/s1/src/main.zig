@@ -1114,6 +1114,29 @@ pub fn main(init: std.process.Init) !void {
         const rn4 = run(vm_n, "ys := Array[Array[int]]{Array[int]{1}}\nprint(ys.len())\n", .{});
         const out_n4 = std.mem.eql(u8, std.mem.trim(u8, g_out.items, "\n"), "1");
         check("7j. 특수화가 실패한 검증과 eval 뒤에도 세션이 다음 검증과 eval을 받는다 (0.4.18)", vn1 == c.CL_ERROR_COMPILE and vn2 == c.CL_SUCCESS and rn2.code == c.CL_SUCCESS and out_n2 and rn3.code == c.CL_ERROR_COMPILE and rn4.code == c.CL_SUCCESS and out_n4, "검증={s} 다음 검증={s} eval={s} 실패 eval={s} Array[Array]={s} | {s}", .{ codeName(vn1), codeName(vn2), codeName(rn2.code), codeName(rn3.code), codeName(rn4.code), mn });
+        // 안내가 가르치는 `fn main():`만 둔 스크립트 뒤의 세션. 0.5.17 뒤 `5ec41316`까지는 main 없는 입력이 모두 거절됐다 (cyber N-286).
+        const vm_m = newVm();
+        defer c.cl_vm_deinit(vm_m);
+        _ = run(vm_m, "kept := 7\n", .{});
+        const m1 = run(vm_m, "fn main():\n    print('in main')\n", .{});
+        const out_m1 = std.mem.eql(u8, g_out.items, "in main\n");
+        const m2 = run(vm_m, "print('after %{kept}')\n", .{});
+        const out_m2 = std.mem.eql(u8, g_out.items, "after 7\n");
+        const m3 = run(vm_m, "fn main():\n    print('second')\n", .{});
+        const out_m3 = std.mem.eql(u8, g_out.items, "second\n");
+        const m4 = run(vm_m, "print('again')\n", .{});
+        const out_m4 = std.mem.eql(u8, g_out.items, "again\n");
+        check("7k. fn main() 스크립트 뒤에도 main 없는 스크립트가 돌고, 앞 지역이 남고, main은 저절로 다시 돌지 않는다", m1.code == c.CL_SUCCESS and out_m1 and m2.code == c.CL_SUCCESS and out_m2 and m3.code == c.CL_SUCCESS and out_m3 and m4.code == c.CL_SUCCESS and out_m4, "{s}, {s}, {s}, {s} | {s}", .{ codeName(m1.code), codeName(m2.code), codeName(m3.code), codeName(m4.code), firstLine(errorSummary(vm_m)) });
+        // 값을 돌려주는 main의 결과. 앞 입력의 지역이 있으면 그 지역의 값이 결과로 나왔고 str은 호스트를 죽일 수 있었다 (cyber N-287).
+        var res_m: c.CLEvalResult = undefined;
+        const m5 = c.cl_vm_evalx(vm_m, B("main"), B("fn main() -> str:\n    return 'made' + ' here'\n"), evalConfig(), &res_m);
+        var desc_m: []const u8 = "";
+        if (m5 == c.CL_SUCCESS and res_m.res != null) {
+            const d = c.cl_value_desc(vm_m, res_m.res_t, res_m.res);
+            desc_m = g_gpa.dupe(u8, S(d)) catch "";
+            c.cl_vm_freeb(vm_m, d);
+        }
+        check("7k2. 지역이 있는 세션에서 fn main() -> str의 결과는 main이 돌려준 값이다", m5 == c.CL_SUCCESS and std.mem.indexOf(u8, desc_m, "made here") != null, "code={s} 결과값={s}", .{ codeName(m5), desc_m });
         // 0.4.15의 cl_vm_symbol_hints: 검증 뒤 쓰지 않는 지역과 use를 호스트가 받을 수 있는가.
         // 세션의 최상위 지역은 다음 eval이 쓸 수 있으니 함수 안 지역과 따로 본다.
         const vm_h = newVm();
