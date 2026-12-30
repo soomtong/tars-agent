@@ -12,7 +12,7 @@
 Cyber 부분집합 안내
 
 - 정본은 cyber 패키지의 docs/agent-guide.md이고(`cyber doc --for-agents`와 같다), tars-agent는 호스트 덧붙임(prompt/cyber-host.en.md)을 붙인다(ADR 0022). 머리말, "Principles", "Write this, not that"과 주제 표만 싣고, 나머지 절은 help(name)이 준다(ADR 0033). 안내의 예제는 테스트가 링크된 libcyber로 실제 실행한다. 런타임 버전이 바뀌어 예제가 깨지면 빌드가 실패한다.
-- 가르치는 범위: :=, int, float, bool, str, []T, Map, struct, if, for, while, fn, !T와 오류 처리, 문자열 보간 %{}, str 메서드, 표준 모듈 json, toon, regex, peg, time, path, random, test(여덟 모두 로더가 싣는다, 05 1층, ADR 0024, 0025, 0027, 0028, 0032). 가르치지 않는 것: move, 빌림(&T), ^T, 제너레이터, spawn, 템플릿.
+- 가르치는 범위: :=, int, float, bool, str, []T, Map, struct, if, for, while, fn, !T와 오류 처리, 문자열 보간 %{}, str 메서드, 표준 모듈 json, toon, regex, peg, time, path, random, numeric, test(아홉 모두 로더가 싣는다, 05 1층, ADR 0024, 0025, 0027, 0028, 0032, 0034). 가르치지 않는 것: move, 빌림(&T), ^T, 제너레이터, spawn, 템플릿.
 - 안내의 문구는 평가(eval/)의 실패 유형에서만 고친다.
 - 연 모듈의 API(함수 이름과 시그니처)는 안내에 싣지 않는다. cyber 패키지의 `docs/api.json`에서 허용 모듈만 걸러 준다(`cyber doc --api`와 같은 소스). help(모듈 이름)이 준다(ADR 0033).
 

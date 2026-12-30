@@ -2,7 +2,7 @@
 
 Cyber has a syntax structure very close to Python. Blocks are made by indentation, statements end at a newline, and you use `for`, `while`, `if`, `fn`, `use` and `print` with almost the same feel. But Cyber is statically typed, has value ownership, and has no exceptions. These parts differ, so consult this document when you compose code. Do not guess an unfamiliar construct from Python; check the lists below first.
 
-The reference version is Cyber 0.5.16-DEV of soomtong/cyber (`cyber version` prints a line starting with `Cyber 0.5.16-DEV`). The release 0.5.16 still wrote literal pairs as `key=value`. Older Cyber syntax in your training data (`my`, `dyn`, `func`, `throw`, `catch`, `'$(x)'`, `#[generator] fn f()`, the symbol literal `@name`) is wrong. Write `generator fn f()` and `symbol.name`.
+The reference version is Cyber 0.5.17-DEV of soomtong/cyber (`cyber version` prints a line starting with `Cyber 0.5.17-DEV`). The release 0.5.16 still wrote literal pairs as `key=value`. Older Cyber syntax in your training data (`my`, `dyn`, `func`, `throw`, `catch`, `'$(x)'`, `#[generator] fn f()`, the symbol literal `@name`) is wrong. Write `generator fn f()` and `symbol.name`.
 
 Cyber is still gaining features. This document matches one build and can fall behind a newer one. Before you use or edit this document, check the following.
 
@@ -150,7 +150,7 @@ A borrow `c := &counts` before the lambda also works inside a function, but not 
 
 list comprehensions, the `lambda` keyword (a lambda is written `|a, b| a + b` and only where the type is known), generator expressions, decorators, `with`, `try/except`, `raise`, inheritance, `*args`, `**kwargs`, `xs.map`, `xs.filter`, `abs`, `sum`, `sorted`, `enumerate`, `zip`, f-strings, the ternary `?:`, semicolons, `i++`.
 
-This host loads the json, toon, regex, peg, time, path, random and test modules (`use json`).
+This host loads the json, toon, regex, peg, time, path, random, numeric and test modules (`use json`). `numeric` has arrays of `float` in one or two dimensions, as a small numpy: `m := numeric.matrix({{1, 2}, {3, 4}})`, `m.mean({axis: 0})`, `m[.., 0]`. Compare two arrays with `a.equal(b)`; `a == b` gives a mask.
 
 ## Errors and Option (instead of exceptions)
 

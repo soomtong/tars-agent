@@ -203,7 +203,7 @@ fn loader(vm: ?*c.CLVM, mod: ?*c.CLSym, uri: c.CLBytes, res: [*c]c.CLLoaderResul
 
 /// 모듈 API를 모델에게 줄 모듈. 허용 목록에서 의존으로만 싣는 meta와 c, 그리고 core와 math는 뺀다.
 fn isAllowedApi(name: []const u8) bool {
-    for ([_][]const u8{ "json", "toon", "regex", "peg", "time", "path", "random" }) |m| {
+    for ([_][]const u8{ "json", "toon", "regex", "peg", "time", "path", "random", "numeric" }) |m| {
         if (std.mem.eql(u8, name, m)) return true;
     }
     return false;
@@ -211,9 +211,9 @@ fn isAllowedApi(name: []const u8) bool {
 
 /// 싣는 표준 모듈 (ADR 0026). 로더는 스크립트의 use와 모듈 안의 use를 구별하지 못하므로
 /// 의존 모듈도 넣는다: meta(core, json, math가 쓴다), c(math가 쓴다. deny_raw_ptrs, deny_ffi, ffi=false로 무력하다).
-/// test는 순수 Cyber 검사 함수라 연다(ADR 0028). random은 계산과 OS 엔트로피만 쓰고 의존은 math다(ADR 0032). 그 밖(io, cy)은 싣지 않는다. os, libc, cli는 라이브러리의 기본 로더에 없다.
+/// test는 순수 Cyber 검사 함수라 연다(ADR 0028). random은 계산과 OS 엔트로피만 쓰고 의존은 math다(ADR 0032). numeric은 수의 배열과 통계이고 의존은 math다(ADR 0034). 그 밖(io, cy)은 싣지 않는다. os, libc, cli는 라이브러리의 기본 로더에 없다.
 fn isAllowedStd(name: []const u8) bool {
-    for ([_][]const u8{ "core", "meta", "c", "math", "json", "toon", "regex", "peg", "time", "path", "random", "test" }) |m| {
+    for ([_][]const u8{ "core", "meta", "c", "math", "json", "toon", "regex", "peg", "time", "path", "random", "numeric", "test" }) |m| {
         if (std.mem.eql(u8, name, m)) return true;
     }
     return false;
@@ -537,7 +537,7 @@ pub fn main(init: std.process.Init) !void {
             }
         } else |_| {}
         const has_host = std.mem.indexOf(u8, guide, "embedding host") != null;
-        check("0b. 패키지의 agent-guide.md와 api.json을 빌드 때 읽고 모듈로 거른다", has_host and funcs > 0 and types > 0 and json_funcs > 0, "가이드 {d}B(임베딩 호스트 줄 {}), api.json version={s}, json·toon·regex·peg·time·path 함수 {d} 타입 {d} (json 함수 {d})", .{ guide.len, has_host, version, funcs, types, json_funcs });
+        check("0b. 패키지의 agent-guide.md와 api.json을 빌드 때 읽고 모듈로 거른다", has_host and funcs > 0 and types > 0 and json_funcs > 0, "가이드 {d}B(임베딩 호스트 줄 {}), api.json version={s}, json·toon·regex·peg·time·path·random·numeric 함수 {d} 타입 {d} (json 함수 {d})", .{ guide.len, has_host, version, funcs, types, json_funcs });
     }
 
     // 1. 기본: eval, print 가로채기, 결과 값
@@ -1035,6 +1035,24 @@ pub fn main(init: std.process.Init) !void {
         // random은 의존 math를 거쳐 실린다. 같은 시드는 모듈 함수와 Rng가 같은 수를 낸다. 보안 함수는 OS 엔트로피를 읽는다 (ADR 0032).
         const r1r = run(vm, "use random\nrandom.seed(42)\na := random.int(1..=6)\nr := random.Rng(42)\nprint(a == r.int(1..=6))\nprint(random.token_hex(8).len())\n", .{});
         check("7a5. use random: 시드 재현과 보안 난수가 실린다 (ADR 0032)", r1r.code == c.CL_SUCCESS and std.mem.eql(u8, g_out.items, "true\n16\n"), "code={s} 출력={s} | {s}", .{ codeName(r1r.code), std.mem.trim(u8, g_out.items, "\n"), firstLine(errorSummary(vm)) });
+        // numeric은 네이티브 커널로 계산한다. 메모리 상한과 연료가 커널에도 들어야 연다 (ADR 0034).
+        const r1n = run(vm, "use numeric\nm := numeric.from_rows({{'1', '2'}, {'3', ''}}, {blank: 0.0})!\nprint(m.mean({axis: 0}))\nprint(m.matmul(m.t()).sum())\n", .{});
+        const ok_n = r1n.code == c.CL_SUCCESS and std.mem.eql(u8, g_out.items, "[2.0  1.0]\n20.0\n");
+        const r1o = run(vm, "print(m.col(0).equal(numeric.vector({1, 3})))\n", .{});
+        const ok_o = r1o.code == c.CL_SUCCESS and std.mem.eql(u8, g_out.items, "true\n");
+        check("7a6. use numeric: 표에서 행렬을 만들어 계산하고, 배열이 다음 eval에 남는다 (ADR 0034)", ok_n and ok_o, "code={s}, {s} | {s}", .{ codeName(r1n.code), codeName(r1o.code), firstLine(errorSummary(vm)) });
+        c.cl_vm_set_memory_limit(vm, @intCast(c.cl_vm_memory_used(vm) + 64 * 1024 * 1024));
+        const r1b = run(vm, "print(numeric.zeros(100000, 100000).sum())\n", .{});
+        const oom_n = r1b.code == c.CL_ERROR_PANIC and std.mem.indexOf(u8, errorSummary(vm), "OutOfMemory") != null;
+        const msg_b = codeName(r1b.code);
+        c.cl_vm_set_memory_limit(vm, 0);
+        const t_n = nowMs();
+        c.cl_vm_set_fuel(vm, 10_000);
+        const r1k = run(vm, "print(numeric.ones(3000, 3000).matmul(numeric.ones(3000, 3000)).sum())\n", .{});
+        const ms_n = nowMs() - t_n;
+        c.cl_vm_set_fuel(vm, 0);
+        const r1l = run(vm, "print(numeric.ones(3).sum())\n", .{});
+        check("7a7. numeric의 커널도 상한을 받는다: 80 GB 배열은 OutOfMemory, 큰 matmul은 연료로 멈추고 VM은 산다", oom_n and r1k.code == c.CL_ERROR_INTERRUPT and r1l.code == c.CL_SUCCESS and std.mem.eql(u8, g_out.items, "3.0\n"), "메모리={s}, 연료={s} {d}ms, 다음 eval={s}", .{ msg_b, codeName(r1k.code), ms_n, codeName(r1l.code) });
         const r2 = run(vm, "use os\nprint(os.cwd())\n", .{});
         check("7b. use os: 라이브러리에 없는 모듈", r2.code == c.CL_ERROR_COMPILE, "code={s} | {s}", .{ codeName(r2.code), firstLine(errorSummary(vm)) });
         const r3 = run(vm, "p := Ptr[int](0)\nprint(p.*)\n", .{});

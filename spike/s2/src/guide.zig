@@ -7,7 +7,7 @@ const guide_md = @embedFile("cyber_guide");
 const api_json = @embedFile("cyber_api");
 
 /// 스크립트가 쓰는 표준 모듈. 로더의 허용 목록에서 의존일 뿐인 core, meta, c를 뺀 것이다.
-pub const modules = [_][]const u8{ "math", "json", "toon", "regex", "peg", "time", "path", "random", "test" };
+pub const modules = [_][]const u8{ "math", "json", "toon", "regex", "peg", "time", "path", "random", "numeric", "test" };
 
 /// 시스템 프롬프트에 싣는 절.
 const body_sections = [_][]const u8{ "Principles", "Write this, not that" };
