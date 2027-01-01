@@ -201,7 +201,7 @@ tars-linux용 내장 AI 코딩 에이전트 tars-agent. 본보기는 Claude Code
 - fx를 이름대로 작은 저장소로 보고 한 번에 읽기: 87만 줄이다. 영역(루프와 복구, 권한과 도구, 프로토콜, 시험과 Zig 관행)으로 나눠 읽었다. fx의 파일을 베끼지 않는다(Apache-2.0, ADR 0003). 재구현한다.
 - 회차 도중에 안내를 고치기: s2가 실행마다 안내를 읽어 회차가 섞인다. 회차 전에 안내를 먼저 확정한다.
 - 릴리스 CLI를 태그에서 스크래치로 빌드하기: 릴리스면 사용자가 설치한 `/usr/local/bin/cyber`를 쓴다. latest dev면 프리릴리스의 CLI를 받는다(`gh release download latest -R soomtong/cyber -p cyber-macos-arm64.tar.gz`, 스크래치에). 설치된 CLI는 지금 0.4.18이다.
-- `latest` 태그만 따르기: 릴리스 빌드만 돌고 `latest` 프리릴리스가 갱신되지 않는 때가 있다(0.4.13 때). 가장 새 태그를 본다(ADR 0023).
+- `latest` 태그만 따르기: 릴리스 빌드만 돌고 `latest` 프리릴리스가 갱신되지 않는 때가 있다(0.4.13 때). 릴리스 태그를 본다(ADR 0023).
 - `zig fetch --save=cyber <url>`로 기존 `.path` 의존을 덮기: `.path`에 URL을 넣고 해시를 빼 zon이 깨진다. `zig fetch <url>`로 해시만 받고 zon을 손으로 고친다.
 - s1 사본의 zon을 정규식으로 `.path`로 바꾸기: `translate_c` 의존까지 바뀐다. cyber 항목만 고친다.
 - zsh에서 맞는 것이 없는 glob(`rm out/cmp-*`): 명령 전체가 멈춘다. 따로 지운다.
@@ -256,7 +256,7 @@ tars-linux용 내장 AI 코딩 에이전트 tars-agent. 본보기는 Claude Code
 - `docs/decisions/0022-guide-from-cyber-agent-guide.md` — 안내의 정본과 열린 것
 - `docs/decisions/0017-m0-spike-findings.md`, `0019-fix-spike-defects-first.md`, `0020-docs-current-state-only.md`, `0021-borrow-from-pi-harness.md`
 - `docs/spec/08-cyber-implementation.md` — 기준 빌드의 사실
-- `spike/s1/build.zig.zon`, `spike/s2/build.zig.zon` — cyber 의존(가장 새 빌드의 태그, ADR 0023)
+- `spike/s1/build.zig.zon`, `spike/s2/build.zig.zon` — cyber 의존(릴리스 태그, ADR 0023)
 - `spike/s2/out/0.4.12/`, `0.4.15/`, `0.4.16/`, `0.4.18/` — 비교 회차 원자료
 - `spike/s1/src/main.zig` — 검사 51개, `replay`, `spawn`. `spike/s2/src/vm.zig` — 검증, 실행, 승인, reset 알림
 
@@ -271,5 +271,5 @@ tars-linux용 내장 AI 코딩 에이전트 tars-agent. 본보기는 Claude Code
    - 결정은 docs/decisions에 `NNNN-slug.md`로 남기고 MEMORY.md에 한 줄을 더한다.
 2. 본체 구현은 페어 코딩이다. 구조에 관한 결정은 사용자가 정한다. 지금은 제약을 늘리기보다 열어 두고 살펴보는 단계다.
 3. 문서는 지금 참인 것만 적는다 (ADR 0020).
-4. 스파이크는 cyber를 가장 새 빌드의 태그로 받는다(build.zig.zon, ADR 0023). 로컬 cyber 저장소의 상태와 상관없다. 아직 태그에 없는 수정은 `zig build --fork=<cyber 저장소>`로 본다. cyber 저장소는 읽고 빌드만 한다. 편집은 사용자가 지시할 때다 (ADR 0013).
+4. cyber 의존과 프롬프트 동기화는 릴리스가 나올 때만 한다(build.zig.zon, ADR 0023). 로컬 cyber 저장소의 상태와 상관없다. 아직 태그에 없는 수정은 `zig build --fork=<cyber 저장소>`로 본다. cyber 저장소는 읽고 빌드만 한다. 편집은 사용자가 지시할 때다 (ADR 0013).
 5. 키는 환경 변수 DEEPSEEK_API_KEY, OPENROUTER_API_KEY. 모델이 쓴 명령은 jail.zig의 샌드박스 안에서만 돈다.

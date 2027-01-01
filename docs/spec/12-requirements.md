@@ -202,7 +202,7 @@
 | ID | 요구 | 근거 | 단계 | 확인 |
 |---|---|---|---|---|
 | R-DIST-01 | 산출물은 x86_64-linux-gnu(glibc 동적) 실행 파일 하나이고 GitHub 릴리스에 sha256과 함께 올려 tars devlayer가 들인다 | 01 저장소와 배포, ADR 0005 | M5 | ci.release, G-M5 |
-| R-DIST-02 | cyber는 build.zig.zon 의존으로 받아 소스에서 빌드한다. 의존은 가장 새 빌드를 따른다 | ADR 0005, 0023, deps.md | M1 | ci.build |
+| R-DIST-02 | cyber는 build.zig.zon 의존으로 받아 소스에서 빌드한다. 의존은 릴리스를 따른다 | ADR 0005, 0023, deps.md | M1 | ci.build |
 | R-DIST-03 | CI가 macOS와 linux를 빌드하고, 태그를 밀면 릴리스 산출물을 올린다 | TODO M1, M5 | M1, M5 | ci.build, ci.release |
 | R-DIST-04 | tars 게이트 체인 make check CHAIN=agent: QEMU에서 헤드리스 stream-json 로그와 대화형 픽셀로 판정한다 | 09, TODO M5 | M5 | chain.agent, G-M5 |
 | R-DIST-05 | tars.conf에는 에이전트의 키를 두지 않는다. 필요가 생길 때만 둔다 | 11 설정 파일, 09 | M5 | 없음 (설계 검토) |
