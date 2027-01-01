@@ -204,6 +204,7 @@
 - [ ] 두 전송 형식(Messages, Chat Completions) 밖의 제공자 어댑터
 - [ ] 안내를 cyber의 docs/agent-guide.md와 호스트 덧붙임으로 만든다 (ADR 0022, 0033). s2에서 돈다. 남은 것: 본체로 옮기기, 통째 안내와 나눈 안내의 비교(제공자 비용, 사용자가 정한다)
 - [ ] fiber 안 Future.await의 양보(cyber에 있다): agentd에서 한 스레드에 여러 세션을 돌릴 때 쓸지 판단
+- [ ] OpenAI 구독 경로(ADR 0037): Responses 어댑터, "Sign in with ChatGPT" OAuth, 브라우저 없는 tars-linux로 자격 옮기기, 갱신을 한 곳에서, 한도에 닿을 때의 처리. 구독 없는 구성 뒤에 한다. 먼저 구독 모델 목록에 gpt-6.3-astra가 있는지 확인한다
 
 ## 뺀 것
 
