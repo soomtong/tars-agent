@@ -37,10 +37,12 @@
 
 - [0033 안내를 스킬처럼 나누기](docs/decisions/0033-guide-split-like-skill.md) — agent-guide.md의 일부만 프롬프트에 싣고 나머지 절과 모듈 API는 help(name). 효과는 아직 재지 않음
 - [0031 스펙 검토의 열린 것](docs/decisions/0031-spec-review-open-items.md) — 메시지 모델과 하네스 알림, 제공자 항목, 권한 판정 순서와 규칙 문법, 읽기 범위, 설정 키와 명령행, 능력의 생략 인자, ui.ask 경로, 평가 모델과 단계 E. 사용자가 추천안을 받음
+- [0036 DSH를 참고한다](docs/decisions/0036-borrow-from-dsh.md) — DeepSeek Harness 기능 차용 허용. 모델 생각(Astra, DeepSeek Flash 우선)은 아직 결정 아님
 - [0035 오케스트레이션과 브레인스토밍 우선](docs/decisions/0035-orchestration-and-brainstorm-first.md) — 컨덕터가 서브에이전트 제어, 상태 UI, 병렬 LLM 호출. 코딩 전에 아이디어와 계획을 다듬음
 
 ## 결정이 아닌 참고
 
+- [DSH 검토](docs/references/2027-01-01-dsh-review.md) — 승인 심사 실측(DeepSeek 심사자는 약함), 차용 후보 D1~D13, DSH에 없는 것, 세션 기록 업로드 기본 켜짐
 - [오케스트레이션 아이디어](docs/ideas/orchestration.md) — 명령과 이벤트 하나, 지켜보기, 워커를 담는 곳, 파일 충돌, 열린 질문
 
 - [초기 요구사항 대조](docs/spec/09-legacy-requirements.md) — 이력, 재검토에서 바꾼 것과 닫은 질문
