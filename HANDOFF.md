@@ -16,6 +16,7 @@ tars-linux용 내장 AI 코딩 에이전트 tars-agent. 본보기는 Claude Code
 - 명세 00~14, 스파이크 검토 문서, Cyber 부분집합 안내
 - 의존과 안내의 기준은 릴리스 cyber 0.5.18(`91499938`)이다. 설치된 CLI는 `/opt/homebrew/bin/cyber`
 - DSH 검토 (ADR 0036), 모델 구성 결정 (ADR 0037)
+- 0.5.18의 CodeAct 비교 회차: 42개 중 39개 통과 (검토 문서 5절, 원자료 spike/s2/out/0.5.18/)
 
 ## 시도했으나 실패한 접근
 
@@ -28,6 +29,7 @@ tars-linux용 내장 AI 코딩 에이전트 tars-agent. 본보기는 Claude Code
 - 안내의 오류 문구는 CLI만으로 확인하지 않는다. 세션과 결과가 다른 것이 있다. `s1 replay`로도 본다
 - ReleaseFast 빌드의 충돌 기호는 믿을 수 없다. s1 사본을 Debug로 빌드한다 (scratch에서)
 - trace는 .gitignore에 걸린다. `rg --no-ignore`를 쓴다
+- trace에 0 바이트가 섞이면 UTF-8 로케일의 BSD grep이 한글 패턴을 0으로 센다. `LC_ALL=C grep`을 쓴다
 - zsh는 맞는 것이 없는 glob에서 명령 전체를 멈춘다. macOS의 `ls -t`는 eza 별칭이라 `/bin/ls`를 쓴다
 
 ## 남은 작업

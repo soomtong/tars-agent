@@ -2,7 +2,7 @@
 
 스파이크를 Claude가 혼자 구현하고 검토했다 (ADR 0012의 덧붙임). 이 문서는 무엇을 만들었고, 기준 빌드에서 무엇이 확인됐고, 무엇이 남았고, 본체의 아키텍처에 어떤 뜻이 있는지를 적는다. 코드는 spike/에 있고 버릴 것이다.
 
-기준 빌드: soomtong/cyber 0.5.18(`91499938`). 스파이크는 릴리스를 따르는 의존으로 받는다(ADR 0023). 스파이크 1의 검사와 안내의 코드 블록은 이 빌드로 2027-01-01에 돌렸다. 5절의 비교 회차는 cyber `948b3d9e`(0.5.16-DEV)로 2026-12-27에 돌렸고 기준 빌드로는 다시 돌리지 않았다. 측정 환경은 macOS arm64, Zig 0.17.1.
+기준 빌드: soomtong/cyber 0.5.18(`91499938`). 스파이크는 릴리스를 따르는 의존으로 받는다(ADR 0023). 스파이크 1의 검사, 안내의 코드 블록, 5절의 비교 회차는 이 빌드로 2027-01-01에 돌렸다. 측정 환경은 macOS arm64, Zig 0.17.1.
 
 읽는 순서: 1절(한 장 요약), 2절(에이전트는 어떻게 도는가), 그 뒤는 필요한 절만.
 
@@ -18,13 +18,13 @@
 | 검증을 세션 VM에서 바로 할 수 있는가 | 된다. 컴파일 실패 뒤에도 세션이 그대로다. 세션이 reset되는 경우는 `cl_vm_reset_pending`으로 안다 | 3.5 |
 | Zig std.http로 모델 API에 스트리밍 요청을 보낼 수 있는가 | 된다. TLS와 CA 묶음 포함 | 4.3 |
 | 전송 형식 둘을 메시지 모델 하나로 받을 수 있는가 (ADR 0015) | 된다. 블록 넷과 불투명 칸 하나로 충분했다 | 4.2 |
-| CodeAct가 실제 과제를 푸는가 | 푼다. `948b3d9e` 회차에서 실행 42개(CodeAct 36개, direct 6개)가 모두 통과했다. 죽은 실행은 없고 컴파일 오류 81건은 모두 그 과제 안에서 고쳐졌다. 작은 모델(qwen3.8-flash)은 과제당 4.00건이다 | 5 |
+| CodeAct가 실제 과제를 푸는가 | 푼다. 실행 42개 중 39개가 통과했다(DeepSeek의 CodeAct 18개는 모두, 작은 모델 qwen3.8-flash의 CodeAct는 15개 중 12개). 죽은 실행은 없다. 컴파일 오류는 93건이고 qwen3.8-flash는 과제당 4.73건이다 | 5 |
 | x86_64-linux-gnu 교차 빌드가 되는가 | 된다. tars 게스트에서의 실행은 확인하지 않았다 | 6 |
 
 가장 무거운 발견 셋:
 
 1. 모델이 쓴 평범한 스크립트가 VM을 죽일 수 있다. 스파이크 회차에서 모델의 스크립트 하나(`_ = out.remove(i)` 뒤에 `out`을 다시 읽음)가 컴파일을 통과한 뒤 해제된 원소를 읽어 s2 프로세스가 세그폴트로 끝났고 대화가 사라졌다. 이 꼴은 기준 빌드에서 컴파일 오류다. 본체는 VM이 호스트 프로세스를 죽이는 경우를 전제로 설계해야 한다 (9절 17).
-2. 안내 문서와 컴파일러 문구가 CodeAct의 성패를 가른다. 컴파일 오류 81건은 모두 그 과제 안에서 고쳐졌다. 가장 흔한 것은 `!str`을 풀지 않고 출력한 것(12건)이고 문구가 고치는 법을 말한다 (5, 5.1).
+2. 안내 문서와 컴파일러 문구가 CodeAct의 성패를 가른다. 통과한 과제의 컴파일 오류는 모두 그 과제 안에서 고쳐졌고, 스텝 상한에 닿은 과제 하나는 컴파일 오류를 이어서 냈다. 가장 흔한 것은 `!str`을 풀지 않고 출력한 것(93건 중 21건)이고 문구가 고치는 법을 말한다 (5, 5.1).
 3. 능력의 모양(`Future[!T]`와 머리말 래퍼), 세션 VM에서의 검증, VM 밖의 승인 대기가 우회 없이 본래 모양으로 돈다. 본체 설계를 바꿀 것은 없다 (3).
 
 ## 2. 에이전트는 어떻게 도는가
@@ -59,24 +59,20 @@ direct와 CodeAct의 차이는 도구 하나의 모양뿐이다.
 | 한 스텝에 할 수 있는 일 | 명령 하나 (셸 파이프로 묶기는 가능) | 호출 여럿, 분기, 반복, 중간값 가공 |
 | 권한을 거는 자리 | 명령 문자열 전체 | 능력 호출 하나하나 (경로, 명령이 인자로 보인다) |
 
-실제 CodeAct 스텝 하나의 기록 (`948b3d9e` 회차, DeepSeek-V4.1-Flash 사고 없음, 1회차 T1의 스텝 5):
+실제 CodeAct 스텝 하나의 기록 (DeepSeek-V4.1-Flash 사고 없음, 1회차 T1의 스텝 6):
 
 ~~~text
-[도구 호출] run {"code": "type Row:\n    name str\n    count int\n\nnames := {'app.log', 'db.log', 'web.log'}\nrows := []Row{}\ntotal := 0\nfor names |n|:\n    text := fs.read('logs/%{n}')!\n ... rows.append(Row{name: n, count: c}) ... _ = fs.write('report.txt', buf)!\nprint('--- report.txt ---')\nprint(fs.read('report.txt')!)\n..."}
+[도구 호출] run {"code": "names := {'app.log', 'db.log', 'web.log'}\nrows := []str{}\ncounts := []int{}\nfor names |name|:\n    text := fs.read('logs/%{name}')!\n ... (ERROR 줄을 세고 개수 내림차순으로 정렬하고) ... fs.write('report.txt', out)!"}
     [승인] write report.txt
-    [실행] 종류=ok 능력 호출 5회
-[도구 결과] app.log -> 7
-db.log -> 8
-web.log -> 23
-total 38
---- report.txt ---
-web.log: 23
+    [실행] 종류=ok 능력 호출 4회
+[도구 결과] web.log: 23
 db.log: 8
 app.log: 7
-...
+
+total: 38
 ~~~
 
-스크립트 하나가 파일 셋을 읽고, 세고, struct 목록으로 모아 정렬하고, 쓰고, 다시 읽어 보였다. 능력 호출은 다섯 번이었고 모델 왕복은 한 번이었다. 앞의 네 스텝은 `proc.exec`로 둘러보고 센 것(둘)과 컴파일 오류(둘: `[]Map[str, int]{}`, 없는 메서드 `push`)다.
+스크립트 하나가 파일 셋을 읽고, 세고, 정렬하고, 썼다. 능력 호출은 네 번이었고 모델 왕복은 한 번이었다. 앞의 다섯 스텝은 `proc.exec`로 둘러보고 센 것(넷)과 컴파일 오류(하나: `!str`을 풀지 않고 출력)이고, 뒤의 한 스텝은 `cat`으로 확인한 것이다.
 
 ## 3. 스파이크 1: 호스트 경계
 
@@ -232,7 +228,7 @@ Provider(데이터) = {name, format, url, auth, key_env, model}
 
 ## 5. direct 대 CodeAct: 작은 비교
 
-과제 셋. 평가가 아니라 감을 잡기 위한 것이다. 판정(ADR 0006)은 과제 20개를 3회씩 돌린 뒤에 한다. 회차는 cyber `948b3d9e`(0.5.16-DEV)로 2026-12-27에 돌렸고 기준 빌드로는 다시 돌리지 않았다. 아래 수치는 그 빌드의 것이다. 원자료는 spike/s2/out/0.5.16-948b3d9e/의 .tsv(열: 과제, 판정, 제공자, 모델, 모드, 스텝, 도구 호출, 도구 오류, 입력 토큰, 캐시된 입력, 출력 토큰, 밀리초, 컴파일 오류)이고, 회차별 기록(.log, .trace)은 커밋하지 않는다. s2는 본래 모양(능력은 `Future[!str]`, 검증은 세션 VM의 `cl_vm_validate`, deny_spawn, deny_ffi, 실패 뒤 `cl_vm_reset_pending` 확인)으로 돌았고, CodeAct의 시스템 프롬프트(8,028바이트)는 cyber 패키지의 agent-guide.md를 나눈 것이며 나머지는 모델이 `help`로 읽는다(ADR 0033). 이 회차의 허용 목록에는 numeric이 없었다. 작업 폴더 이름만 다른 사본 여섯을 동시에 돌렸으므로 과제당 시간은 하나씩 돌린 값이 아니다. 모델이 쓴 명령은 샌드박스(spike/s2/src/jail.zig) 안에서만 돌았다.
+과제 셋. 평가가 아니라 감을 잡기 위한 것이다. 판정(ADR 0006)은 과제 20개를 3회씩 돌린 뒤에 한다. 회차는 기준 빌드로 2027-01-01에 돌렸다. 원자료는 spike/s2/out/0.5.18/의 .tsv(열: 과제, 판정, 제공자, 모델, 모드, 스텝, 도구 호출, 도구 오류, 입력 토큰, 캐시된 입력, 출력 토큰, 밀리초, 컴파일 오류)이고, 회차별 기록(.log, .trace)은 커밋하지 않는다. s2는 본래 모양(능력은 `Future[!str]`, 검증은 세션 VM의 `cl_vm_validate`, deny_spawn, deny_ffi, 실패 뒤 `cl_vm_reset_pending` 확인)으로 돌았고, CodeAct의 시스템 프롬프트(8,039바이트)는 cyber 패키지의 agent-guide.md를 나눈 것이며 나머지는 모델이 `help`로 읽는다(ADR 0033). 회차는 작업 폴더 하나에서 차례로 돌렸다. 모델이 쓴 명령은 샌드박스(spike/s2/src/jail.zig) 안에서만 돌았다.
 
 - T1: 로그 파일 셋에서 ERROR 줄을 세어 정렬해 보고서 파일로 쓰기
 - T2: .py 파일들에서 대문자 TODO를 찾아 파일별 개수를 쓰기
@@ -240,54 +236,56 @@ Provider(데이터) = {name, format, url, auth, key_env, model}
 
 | 모델 | 모드 | 과제 (회차) | 통과 | 스텝 평균 | 컴파일 오류 (과제당) | 오류가 난 과제 | 과제당 시간 | 과제당 입력 토큰 | 과제당 출력 토큰 |
 |---|---|---|---|---|---|---|---|---|---|
-| DeepSeek-V4.1-Flash 사고 없음 | direct | 3 (1) | 3 | 4.7 | | | 5초 | 3.1k (캐시 2.1k) | 361 |
-| DeepSeek-V4.1-Flash 사고 없음 | codeact | 9 (3) | 9 | 6.8 | 1.11 | 5 | 7초 | 24.7k (캐시 22.6k) | 727 |
-| DeepSeek-V4.1-Flash effort high | codeact | 9 (3) | 9 | 6.0 | 0.78 | 5 | 7초 | 22.7k (캐시 20.8k) | 924 |
-| qwen3.8-flash | direct | 3 (1) | 3 | 5.7 | | | 14초 | 8.3k (캐시 1.4k) | 763 |
-| qwen3.8-flash | codeact | 15 (5) | 15 | 10.1 | 4.00 | 14 | 36초 | 96.0k (캐시 41.2k) | 2,763 |
-| qwen3.8-max | codeact | 3 (1) | 3 | 5.7 | 1.33 | 1 | 24초 | 36.2k (캐시 9.9k) | 1,750 |
+| DeepSeek-V4.1-Flash 사고 없음 | direct | 3 (1) | 3 | 4.7 | | | 3초 | 3.7k (캐시 2.6k) | 316 |
+| DeepSeek-V4.1-Flash 사고 없음 | codeact | 9 (3) | 9 | 6.7 | 0.89 | 6 | 5초 | 23.0k (캐시 21.2k) | 600 |
+| DeepSeek-V4.1-Flash effort high | codeact | 9 (3) | 9 | 5.1 | 0.89 | 4 | 5초 | 18.9k (캐시 17.1k) | 761 |
+| qwen3.8-flash | direct | 3 (1) | 3 | 7.0 | | | 26초 | 12.2k (캐시 2.2k) | 1,440 |
+| qwen3.8-flash | codeact | 15 (5) | 12 | 10.9 | 4.73 | 15 | 38초 | 100.6k (캐시 44.5k) | 2,463 |
+| qwen3.8-max | codeact | 3 (1) | 3 | 7.7 | 2.00 | 3 | 28초 | 52.3k (캐시 18.1k) | 1,809 |
 
-입력 토큰은 캐시된 몫을 포함한 전체다(두 제공자 모두 기록이 둘을 따로 주므로 더했다). DeepSeek은 두 모드로 돌렸다. "사고 없음"은 옛 별칭 `deepseek-chat`으로 요청한 것이다(응답도 별칭을 돌려주므로 원자료의 모델 칸은 `deepseek-chat`). "effort high"는 모델 ID `deepseek-flash`로 요청한 것이고 이것이 모델의 기본값이다(4.1). s2는 `deepseek-flash`로 요청한다. 출력 토큰은 사고를 포함한다(기록에 사고의 몫이 따로 없다). 과제당 컴파일 오류의 회차별 값은 DeepSeek 사고 없음 0.33~2.0, effort high 0.33~1.33, qwen3.8-flash 1.33~5.33이다.
+입력 토큰은 캐시된 몫을 포함한 전체다(두 제공자 모두 기록이 둘을 따로 주므로 더했다). DeepSeek은 두 모드로 돌렸다. "사고 없음"은 옛 별칭 `deepseek-chat`으로 요청한 것이다(응답도 별칭을 돌려주므로 원자료의 모델 칸은 `deepseek-chat`). "effort high"는 모델 ID `deepseek-flash`로 요청한 것이고 이것이 모델의 기본값이다(4.1). s2는 `deepseek-flash`로 요청한다. 출력 토큰은 사고를 포함한다(기록에 사고의 몫이 따로 없다). 과제당 컴파일 오류의 회차별 값은 DeepSeek 사고 없음 0.67~1.33, effort high 0.67~1.00, qwen3.8-flash 3.33~7.33이다.
 
 읽는 법:
 
-- 42개 모두 통과했다(CodeAct 36개 중 36개, direct 6개 중 6개).
-- 컴파일 오류는 81건이고 모두 그 과제 안에서 고쳐졌다(DeepSeek 사고 없음 10, effort high 7, qwen3.8-flash 60, qwen3.8-max 4). qwen3.8-flash는 15개 과제 중 14개에서 한 번 이상 냈다(5.1).
-- 없는 메서드 이름 오류가 14건이다(`push`, `startsWith`, `strip`, `find`, `substr` 등). 메서드 목록은 첫 프롬프트에 없고 `help('methods')`에 있다. 안내를 나눈 탓인지는 통째 안내로 같은 빌드를 돌리지 않아 확인하지 않았다.
-- ``Expected `main` to be a function.`` 7건(qwen3.8-flash 1회차와 5회차의 T1)은 기준 빌드에서는 나지 않는 오류다(3.5, 검사 7k). 5회차의 그 과제는 스텝 15개를 다 썼다. 이 설정의 스텝, 토큰, 컴파일 오류 수를 읽을 때 감안한다.
-- `help`는 CodeAct 과제 36개 중 20개가 불렀고, 호출 26번 가운데 20번이 `help('methods')`다.
-- 모듈은 `use path` 9번, `use regex` 7번이 나왔다.
+- 42개 중 39개가 통과했다(CodeAct 36개 중 33개, direct 6개 중 6개). 실패 셋은 모두 qwen3.8-flash의 CodeAct다.
+  - 2회차와 3회차의 T1: 개수는 맞고 `path.stem`으로 확장자를 떼어 `web: 23`이라고 썼다. 과제 문장이 그렇게도 읽힌다(아래). 두 실행 모두 `grep -c`로 개수를 다시 확인하고 끝냈다. 검산이 개수만 보고 출력의 꼴은 보지 않았다.
+  - 2회차의 T2: 스텝 15개를 다 쓰고 todo.txt를 쓰지 못했다. 주석을 문자 단위로 읽는 코드를 짜다가 컴파일 오류를 이어서 냈다(그 과제에서 9건).
+- 컴파일 오류는 93건이다(DeepSeek 사고 없음 8, effort high 8, qwen3.8-flash 71, qwen3.8-max 6). 통과한 과제의 것은 그 과제 안에서 고쳐졌다. qwen3.8-flash는 15개 과제 모두에서 한 번 이상 냈다(5.1).
+- 없는 메서드 이름 오류가 9건이다(`add` 4, `startsWith` 2, `push`, `strip`, `str`의 `join`). 메서드 목록은 첫 프롬프트에 없고 `help('methods')`에 있다. 안내를 나눈 탓인지는 통째 안내로 같은 빌드를 돌리지 않아 확인하지 않았다.
+- `help`는 CodeAct 과제 36개 중 19개가 불렀고, 호출 28번 가운데 20번이 `help('methods')`다.
+- 모듈은 `use path` 19번, `use regex` 5번, 이미 import된 `use fs` 2번이 나왔다.
 - 과제의 문장은 뜻이 하나가 되게 쓴다. T1의 "file names without the folder"는 확장자를 뗀 이름(`web`)으로도 읽힌다. 평가 과제(eval/)를 만들 때 이런 문장을 피한다.
-- CodeAct의 대가는 시스템 프롬프트다. direct는 331바이트, CodeAct는 8,028바이트이고 첫 요청 입력이 2,700~2,800토큰이다(direct는 400토큰 안팎). 매 스텝 다시 보내므로 캐시가 없으면 스텝마다 그만큼이 든다. CodeAct에서 자동 캐시가 덮은 몫은 DeepSeek 91~92%, OpenRouter의 qwen3.8-flash 43%, qwen3.8-max 27%다. 캐시가 덮는 몫은 제공자와 회차에 따라 크게 다르다.
-- 프로세스가 죽은 실행, 상한(연료, 벽시계)에 걸린 실행, 세션 reset은 없었다. panic은 하나다(`p.split('/')[-1]`의 범위 밖 인덱스, 다음 스텝에 고쳐졌다).
+- CodeAct의 대가는 시스템 프롬프트다. direct는 331바이트, CodeAct는 8,039바이트이고 첫 요청 입력이 2,700~2,800토큰이다(direct는 400토큰 안팎). 매 스텝 다시 보내므로 캐시가 없으면 스텝마다 그만큼이 든다. CodeAct에서 자동 캐시가 덮은 몫은 DeepSeek 90~92%, OpenRouter의 qwen3.8-flash 44%, qwen3.8-max 35%다. 캐시가 덮는 몫은 제공자와 회차에 따라 크게 다르다.
+- 프로세스가 죽은 실행과 상한(연료, 벽시계)에 걸린 실행은 없었다. panic은 둘이다(둘 다 qwen3.8-flash의 T3, 범위 밖 인덱스). panic 뒤에는 최상위 변수가 비워지고 함수와 import는 남으며, 두 과제 모두 이어서 통과했다.
 - 표본이 작다. 과제 셋, 회차 다섯까지다. 방향을 보는 숫자이지 판정이 아니다.
 
 ### 5.1 모델이 틀린 곳
 
-`948b3d9e` 회차의 컴파일 오류 81건:
+컴파일 오류 93건:
 
 | 오류 첫 줄 | 건수 | 문구가 고치는 법을 말하는가 |
 |---|---|---|
-| ``Cannot print `!str`. Unwrap it with `!` first, ...`` | 12 | 말한다 |
-| 없는 메서드 이름에 ``Did you mean `append`?`` 류가 붙은 것 (`push` 4, `startsWith` 3, `find`, `strip`, `add`) | 10 | 말한다 |
-| 없는 메서드 이름, 제안 없음 (`substr`, `filter`, `put`, `slice`) | 4 | 무엇이 없는지만 말한다 |
-| ``Expected `main` to be a function.`` | 7 | 기준 빌드에서는 나지 않는다 |
-| `!`와 `!void` 다루기 (처리하지 않은 `!void` 3, `!T`를 돌려주지 않는 함수의 `!` 4) | 7 | 말한다 |
-| ``Expected `:` or `\|x\|:`. ... not `for x in xs:`.`` | 6 | 말한다 |
+| ``Cannot print `!str`. Unwrap it with `!` first, ...`` | 21 | 말한다 |
+| `!`와 `!void` 다루기 (처리하지 않은 `!void` 6, `!T`를 돌려주지 않는 함수의 `!` 6) | 12 | 말한다 |
+| 없는 메서드 이름에 ``Did you mean `append`?`` 류가 붙은 것 (`add` 4, `startsWith` 2, `push`, `strip`) | 8 | 말한다 |
+| Python 슬라이스 `s[:3]` | 7 | 말한다 |
 | `//` 주석 4, `#` 주석 2 | 6 | 말한다 |
-| `use` 없이 쓴 모듈: ``Undeclared variable `path`.`` 3, `regex` 1 | 4 | 말하지 않는다. `use`를 말하지 않는다 |
-| ``Expected a type for the variable.`` (`var x := ...`) | 4 | 둘은 고치는 꼴을 말하고 둘은 말하지 않는다 |
-| ``Expected a target type or at least one element.`` (`{}`) | 2 | 말하지 않는다 |
-| Python 슬라이스 `s[:3]` | 2 | 말한다 |
-| `!T`가 아닌 값에 `!` (``Expected an instance of the template `Result`, ...``) | 2 | 말한다 |
-| 선언 없는 이름 (`repr`, `sh`, `entries`) | 3 | 무엇이 없는지만 말한다 |
-| 한 건씩: `[]Map[...]`의 `NoCopy`, 버린 `?str`, 최상위 빌림, 홑따옴표 안 줄바꿈, `else if`, `!str`의 `.lines()` | 6 | 말한다 |
-| 한 건씩: `for`를 빠뜨린 `xs \|line\|:`, `MapEntry`를 int에 더함, 슬라이스 경계의 `Range`, 'This needs exclusive access to `lines`, ...', ``Expected `)` ``, `++` | 6 | 말하지 않는다 |
+| ``Expected `)`.`` (닫는 괄호를 빠뜨림 2, `print(x := ...)` 2, `fn(...)` 람다 1) | 5 | 필요한 글자만 말한다 |
+| 인자 수가 틀림 (`print`에 둘이나 셋 3, `set` 1) | 4 | 시그니처를 보인다 |
+| `for x in xs` 꼴 | 3 | 말한다 |
+| `!T`가 아닌 값에 `!` (``Expected an instance of the template `Result`, ...``) | 3 | 말한다 |
+| 최상위 변수가 빌림을 가짐 | 3 | 말한다 |
+| 홑따옴표 문자열 안 줄바꿈 | 2 | 말한다 |
+| `:=` 없이 새 이름 (``Undeclared variable `cmd`.``) | 2 | 말한다 |
+| `[]Map[...]`의 `NoCopy` | 2 | 말한다 |
+| `++` (``Expected an operand on the right.``) | 2 | 말하지 않는다 |
+| `str`의 `join` | 1 | 말한다 |
+| 한 건씩: 대괄호 목록 리터럴, `elif`, `else if`, `import` | 4 | 말한다 |
+| 한 건씩: 정렬 비교 함수의 타입, `MapEntry`를 int 자리에, str을 byte 자리에, 세미콜론, `typeof`, `string`, ``Expected `}`.``, `{}..[]str` | 8 | 말하지 않는다 |
 
-- 가장 흔한 실수는 `!T`를 풀지 않는 것이다. 첫 프롬프트에 있는 규칙인데도 작은 모델이 되풀이한다. 문구가 정확해서 한 스텝으로 끝나지만 스텝 하나와 그만큼의 입력 토큰이 든다. 이것은 문구가 아니라 능력의 모양(모델이 받는 `!str`)과 안내의 문제다. 본체의 능력 설계와 안내를 다룰 때 다시 본다.
-- `use` 없이 모듈을 쓴 4건은 문구가 `use`를 말하지 않는다. 0.5.18 CLI에서도 ``Undeclared variable `path`.``다.
+- 가장 흔한 실수는 `!T`를 풀지 않는 것이다. 출력한 것과 `!` 다루기를 합치면 33건으로 전체의 3분의 1이 넘는다. 첫 프롬프트에 있는 규칙인데도 작은 모델이 되풀이한다. 문구가 정확해서 대개 한 스텝으로 끝나지만 스텝 하나와 그만큼의 입력 토큰이 든다. 이것은 문구가 아니라 능력의 모양(모델이 받는 `!str`)과 안내의 문제다. 본체의 능력 설계와 안내를 다룰 때 다시 본다.
 
-스파이크에서 한 건씩 나왔고 0.5.18 CLI에서도 문구가 고치는 법을 말하지 않는 것이다. 평가 회차에서 되풀이되면 요청서를 낸다.
+스파이크에서 나왔고 0.5.18 CLI에서도 문구가 고치는 법을 말하지 않는 것이다. 평가 회차에서 되풀이되면 요청서를 낸다.
 
 | 오류 첫 줄 (0.5.18 CLI) | 코드 |
 |---|---|
@@ -297,27 +295,32 @@ Provider(데이터) = {name, format, url, auth, key_env, model}
 | ``Expected `2` arguments, found `1`, when calling the function `fn sort(&[]Row, &OpaqueFunc[...]) -> void`.`` | struct 목록의 `rows.sort()` |
 | ``Cannot find the symbol `&&` for `str`.`` | `b >= 'a' && b <= 'z'`. `&&`는 비트 연산이고 문구가 `and`를 말하지 않는다 |
 | ``Expected an instance of the template `Option`, found `str`.`` | `out.last().? == ''` |
+| ``Expected an operand on the right.`` | `a ++ b` |
+| ``Expected `)`.`` | `print(x := 'a')` |
+| ``Expected the end of the line or file, found semicolon.`` | `a := 1; print(a)` |
+| ``Cannot make a value of type `int` from this initializer.`` | `xs := {}..[]str` |
+| ``Undeclared variable `path`.`` | `use path` 없이 `path.base(p)` |
 
 ### 5.2 모델은 Cyber를 어떻게 쓰는가
 
-`948b3d9e` 회차 CodeAct의 `run` 호출 257개를 나눴다. 규칙은 단순한 정규식이다.
+CodeAct의 `run` 호출 274개를 나눴다. 규칙은 단순한 정규식이다.
 
 - help만: `help()` 출력이나 `use` 줄만 있는 것
-- 셸 위임: 비어 있지 않은 줄이 모두 `proc.exec`를 담은 줄이거나 변수 하나의 `print`
+- 셸 위임: 비어 있지 않은 줄이 모두 `proc.exec`를 담은 줄이거나 변수 하나의 `print`(`use` 줄과 주석은 뺀다)
 - 입출력만: 능력 호출과 `print`뿐
 - 로직: 반복, 분기, 함수, type, try, Map, 문자열 메서드, 정렬 중 하나라도 쓴 것
 
 | 모델 | run 호출 | help만 | 셸 위임 | 입출력만 | 로직 | 로직 스크립트 평균 줄 |
 |---|---|---|---|---|---|---|
-| DeepSeek-V4.1-Flash 사고 없음 | 52 | 2 | 21 | 9 | 20 | 17.2 |
-| DeepSeek-V4.1-Flash effort high | 46 | 2 | 17 | 11 | 16 | 14.5 |
-| qwen3.8-flash | 145 | 19 | 34 | 15 | 77 | 21.5 |
-| qwen3.8-max | 14 | 3 | 1 | 2 | 8 | 22.6 |
+| DeepSeek-V4.1-Flash 사고 없음 | 51 | 1 | 27 | 6 | 17 | 11.5 |
+| DeepSeek-V4.1-Flash effort high | 38 | 2 | 10 | 6 | 20 | 14.8 |
+| qwen3.8-flash | 165 | 21 | 46 | 29 | 69 | 20.9 |
+| qwen3.8-max | 20 | 2 | 3 | 2 | 13 | 17.1 |
 
-- 모델은 Cyber를 셸 감싸개로만 쓰지 않는다. 첫 한두 스텝은 `print(proc.exec('ls ...')!)`로 둘러보고, 그다음 한 스크립트에 읽기, 세기, 정렬, 쓰기를 다 담는 흐름이 흔하다. 셸 위임은 run의 7~40%다.
-- `type` 선언은 11개, `.sort(`는 35개 run에 있었다. `^Map`은 0개다.
-- 타입을 적은 빈 목록(`[]str{}`)은 46개, 목록 리터럴로 도는 `for {...} |f|:`는 20개, `try:` 블록은 10개, 최상위 `fn` 선언은 34개 run에 있었다.
-- `.append(`는 45개, `+=`(숫자 누적을 포함한다)는 65개 run에 있었다.
+- 모델은 Cyber를 셸 감싸개로만 쓰지 않는다. 첫 한두 스텝은 `print(proc.exec('ls ...')!)`로 둘러보고, 그다음 한 스크립트에 읽기, 세기, 정렬, 쓰기를 다 담는 흐름이 흔하다. 셸 위임은 run의 15~53%이고 DeepSeek 사고 없음이 가장 높다.
+- `type` 선언은 8개, `.sort(`는 36개 run에 있었다. `^Map`은 0개다.
+- 타입을 적은 빈 목록(`[]str{}`)은 45개, 목록 리터럴로 도는 `for {...} |f|:`는 9개, `try:` 블록은 6개, 최상위 `fn` 선언은 27개 run에 있었다.
+- `.append(`는 49개, `+=`(숫자 누적을 포함한다)는 59개 run에 있었다.
 - `let` 선언과 `fiber`, `scope`, `spawn`을 쓴 run은 없었다.
 
 ## 6. 스파이크 3: 교차 빌드
@@ -358,7 +361,7 @@ Provider(데이터) = {name, format, url, auth, key_env, model}
 | 모듈 | 호스트가 싣는 것은 json, toon, regex, peg, time, path, random, numeric, test |
 | 오류 목록 | 문구가 고치는 법을 말하지 않는 오류만. 나머지는 "문구대로 고친다" |
 
-s2는 이 안내 대신 cyber 패키지의 agent-guide.md를 나눠 싣는다(ADR 0033). 시스템 프롬프트 전체가 8,028바이트다. 이 안내는 `--guide`로 준다.
+s2는 이 안내 대신 cyber 패키지의 agent-guide.md를 나눠 싣는다(ADR 0033). 시스템 프롬프트 전체가 8,039바이트다. 이 안내는 `--guide`로 준다.
 
 ## 9. 본체 아키텍처에 주는 뜻 (추천, 확정은 본체를 만들 때 사용자가)
 
@@ -386,7 +389,6 @@ s2는 이 안내 대신 cyber 패키지의 agent-guide.md를 나눠 싣는다(AD
 ## 10. 아직 모르는 것
 
 - CodeAct 판정. 과제 셋으로는 말할 수 없다. 평가 도구(eval/)가 필요하다.
-- 기준 빌드에서의 비교 수치. 5절의 회차는 `948b3d9e`의 것이다.
 - 나눈 안내와 통째 안내 가운데 어느 쪽이 나은지. 같은 빌드로 견준 적이 없다.
 - tars 게스트에서의 실행.
 - 과제가 모듈을 요구하지 않았다. 회차에 나온 모듈은 path와 regex뿐이고, JSON을 다루는 과제는 넣지 않았다. 모델이 모듈을 안내에서 배워 쓸 때의 오류율은 모른다.

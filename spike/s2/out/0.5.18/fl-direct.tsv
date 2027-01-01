@@ -1,0 +1,3 @@
+T1	PASS	or-oai	qwen/qwen3.8-flash	direct	6	5	0	4177	0	474	9979	compile_errors=0
+T2	PASS	or-oai	qwen/qwen3.8-flash	direct	7	6	0	9029	3072	985	15450	compile_errors=0
+T3	PASS	or-oai	qwen/qwen3.8-flash	direct	8	7	1	16826	3584	2861	52614	compile_errors=0

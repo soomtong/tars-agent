@@ -45,7 +45,8 @@ for mode in ${3:-direct codeact}; do
     eval "Q=\$T$t"
     line=$(./zig-out/bin/s2 --provider $P ${M:+--model $M} --mode $mode --log out/cmp-$P-$mode-t$t.log "$Q" 2> out/cmp-$P-$mode-t$t.trace)
     if check $t; then ok=PASS; else ok=FAIL; fi
-    cerr=$(grep -c "종류=compile error" out/cmp-$P-$mode-t$t.trace)
+    # trace에는 모델의 출력이 그대로 들어가 0 바이트가 섞일 수 있다. UTF-8 로케일의 BSD grep은 그때 한글 패턴을 세지 못한다.
+    cerr=$(LC_ALL=C grep -c "종류=compile error" out/cmp-$P-$mode-t$t.trace)
     printf 'T%s\t%s\t%s\tcompile_errors=%s\n' "$t" "$ok" "$line" "$cerr"
   done
 done

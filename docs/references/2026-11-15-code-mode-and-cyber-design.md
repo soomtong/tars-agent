@@ -60,8 +60,8 @@ tars-agent에 없는 것: 실행 전에 스크립트 전체를 보는 검토. �
 
 비용
 
-- 모델이 Cyber를 모른다. 시스템 프롬프트가 direct 331바이트, CodeAct 8,028바이트다(검토 문서 docs/spikes/2026-11-14-m0-spikes-review.md 5절).
-- 작은 모델(qwen3.8-flash)은 과제당 컴파일 오류를 4.00번 낸다(검토 문서 5절, cyber `948b3d9e` 회차).
+- 모델이 Cyber를 모른다. 시스템 프롬프트가 direct 331바이트, CodeAct 8,039바이트다(검토 문서 docs/spikes/2026-11-14-m0-spikes-review.md 5절).
+- 작은 모델(qwen3.8-flash)은 과제당 컴파일 오류를 4.73번 낸다(검토 문서 5절, cyber 0.5.18 회차).
 
 이득
 

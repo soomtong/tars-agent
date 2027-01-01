@@ -1,3 +1,0 @@
-T1	PASS	ds-anth	deepseek-chat	codeact	7	6	2	4314	23168	1450	10031	compile_errors=2
-T2	PASS	ds-anth	deepseek-chat	codeact	11	10	4	3724	41344	1301	11255	compile_errors=4
-T3	PASS	ds-anth	deepseek-chat	codeact	5	4	0	1127	13824	510	4306	compile_errors=0

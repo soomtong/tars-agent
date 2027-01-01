@@ -25,7 +25,7 @@
 - [x] 스파이크 2, 제공자: 전송 형식 둘(Anthropic Messages, OpenAI Chat Completions)을 DeepSeek으로 확인 (ADR 0014). Zig std.http로 스트리밍 요청, SSE 해석, run 도구 한 번 왕복. TLS와 CA 묶음은 macOS에서 된다
 - [x] 스파이크 검토 결과: docs/spikes/2026-11-14-m0-spikes-review.md, 발견과 추천은 ADR 0017. 스파이크 코드(spike/)는 사용자가 검토한 뒤 지운다
 - [~] 스파이크 3, 교차 빌드: x86_64-linux-gnu 교차 빌드는 확인. tars 게스트(QEMU)에서의 실행은 기준 빌드로 확인할 것 (tars-linux 산출물 필요)
-- [x] CodeAct 비교의 최신 회차는 `948b3d9e`다(스파이크 검토 문서)
+- [x] CodeAct 비교의 최신 회차는 cyber 0.5.18이다(스파이크 검토 문서)
 - [ ] `s2 --scripts`가 끝날 때 누수 경고를 낸다. 결과 문자열(vm.runCode)과 출력 버퍼를 풀지 않는다 (ADR 0019, 본체 첫 단계 전)
 - [ ] 'Expected exclusive access. There is another active borrow to `self`.'(순회 중 `&&self` 메서드 호출, 빌려 둔 관리형 값의 대입)는 고치는 법을 말하지 않는다. 다음 CodeAct 회차에서 나오면 오류 표(prompt/cyber-subset*.md)에 넣거나 cyber에 문구를 요청한다
 - [x] Cyber 부분집합 안내 (prompt/cyber-subset*.md, 예제 10개). 기준 빌드로 다시 썼고 예제와 조언을 CLI와 세션(persist_main) 양쪽에서 확인했다 (검토 문서 8절). 크기는 안내를 나눠 실어 풀었다 (ADR 0033, 2026-12-25)

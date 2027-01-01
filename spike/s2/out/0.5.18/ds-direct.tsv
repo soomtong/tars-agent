@@ -1,0 +1,3 @@
+T1	PASS	ds-anth	deepseek-chat	direct	5	4	0	1570	3456	324	3909	compile_errors=0
+T2	PASS	ds-anth	deepseek-chat	direct	6	5	0	1253	3200	394	4025	compile_errors=0
+T3	PASS	ds-anth	deepseek-chat	direct	3	2	0	516	1024	230	1808	compile_errors=0

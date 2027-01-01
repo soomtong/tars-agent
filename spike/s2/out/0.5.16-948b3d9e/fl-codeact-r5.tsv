@@ -1,3 +1,0 @@
-T1	PASS	or-oai	qwen/qwen3.8-flash	codeact	15	16	7	92169	77056	2733	40584	compile_errors=7
-T2	PASS	or-oai	qwen/qwen3.8-flash	codeact	11	12	3	60126	49408	2281	30367	compile_errors=3
-T3	PASS	or-oai	qwen/qwen3.8-flash	codeact	13	12	6	78468	65792	6004	56270	compile_errors=6
