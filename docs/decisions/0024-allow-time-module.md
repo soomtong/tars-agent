@@ -8,7 +8,7 @@
 
 ## 근거
 
-- cyber 0.4.13의 `time`은 계산만 하는 모듈이 아니다. 호스트 함수 다섯(`real_ns_`, `mono_ns_`, `tz_read_`, `tz_local_`, `tz_local_data_`)으로 시계 둘, `$TZ`·`$TZDIR`, `/etc/localtime`, zoneinfo 파일을 직접 읽는다. "시계 읽기는 능력, 계산은 time"이라는 명세의 나눔은 성립하지 않는다.
+- cyber의 `time`은 계산만 하는 모듈이 아니다. 호스트 함수 다섯(`real_ns_`, `mono_ns_`, `tz_read_`, `tz_local_`, `tz_local_data_`)으로 시계 둘, `$TZ`·`$TZDIR`, `/etc/localtime`, zoneinfo 파일을 직접 읽는다. "시계 읽기는 능력, 계산은 time"이라는 명세의 나눔은 성립하지 않는다.
 - time을 막으면 날짜 계산, 시간대 변환, 포맷 수단이 없다. time을 열면 clock.now가 따로 주는 것은 시각 읽기가 세션 기록에 남는다는 것 하나다.
 - 위험은 작다. 읽는 것은 시각, 로컬 시간대, `$TZ` 값이다. zoneinfo 읽기는 이름 꼴(`Area/Location`) 검사, 크기 상한, TZif 헤더 확인을 거친다.
 - 모델은 cyber의 agent-guide.md(ADR 0022)에서 `time`을 배운다. 호스트만의 시계 능력을 따로 가르치지 않아도 된다.

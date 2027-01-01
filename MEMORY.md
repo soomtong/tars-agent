@@ -18,13 +18,13 @@
 - [0014 개발 중 저렴한 모델](docs/decisions/0014-cheap-models-for-development.md) — 전송 형식 둘(Anthropic Messages, OpenAI Chat Completions) 지원, 기본 제공자 DeepSeek, 평가는 OpenRouter의 Qwen, stop_reason 어긋남
 - [0015 제공자 설계](docs/decisions/0015-provider-message-model-and-adapters.md) — 자체 메시지 모델(블록 기반), 형식별 어댑터, 제공자는 설정 데이터, 원문은 불투명 칸
 - [0016 동시 승인과 v1의 fiber](docs/decisions/0016-concurrent-approvals-and-fibers-in-v1.md) — 요청 번호 순으로 하나씩 묻고 resume, 안내는 fiber와 scope를 가르치지 않음, 되살리는 조건
-- [0017 M0 스파이크의 발견과 추천](docs/decisions/0017-m0-spike-findings.md) — cyber 0.4.13 기준: 아티팩트 링크, Future[!str] 능력, 세션 검증과 reset 알림, 승인 흐름, 상한, deny_spawn, 두 형식 확인. 본체 추천
+- [0017 M0 스파이크의 발견과 추천](docs/decisions/0017-m0-spike-findings.md) — 아티팩트 링크, Future[!str] 능력, 세션 검증과 reset 알림, 승인 흐름, 상한, deny_spawn, 두 형식 확인. 본체 추천
 - [0018 커밋과 push 위임](docs/decisions/0018-commit-delegation.md) — 의미 있는 변경은 묻지 않고 커밋하고 push. push 전에는 fetch, 확인, rebase, 충돌 해결
 - [0019 스파이크의 결함은 모두 고치고 진행](docs/decisions/0019-fix-spike-defects-first.md) — 우회를 본체에 옮기지 않는다. 이웃 저장소 결함은 요청, 수정, 재현 통과 확인 뒤 진행
 - [0020 문서는 지금의 상태만](docs/decisions/0020-docs-current-state-only.md) — 고쳐진 결함, 걷어 낸 우회, 버전별 변천은 적지 않는다(git 이력에 있다). 반영된 요청서는 지운다
 - [0021 pi 하네스에서 가져온 것](docs/decisions/0021-borrow-from-pi-harness.md) — 결과 상한은 모델 쪽(능력 반환 1 MiB), steering 큐, 벽시계는 VM 안 시간만, 크래시 재개의 짝 맞추기, 컴팩션 요약의 틀, fs.edit 정규화 일치. 최근 구간 원문 유지는 열어 둠
 - [0026 세계는 능력으로만, os는 열지 않는다](docs/decisions/0026-world-through-capabilities.md) — 배치의 힘은 주고 세계에 닿는 길은 능력 하나. 허용 목록 core, meta, c, math, json, toon, regex, peg, time, path, random, numeric, test(meta, c는 의존). 능력을 넓혀 메운다. 방향은 os를 호스트 콜백으로(D)
-- [0027 path 허용](docs/decisions/0027-allow-path-module.md) — 0.4.14의 경로 문자열 모듈. 파일 시스템을 보지 않아 능력이 필요 없다. 의존 모듈 없음
+- [0027 path 허용](docs/decisions/0027-allow-path-module.md) — 경로 문자열 모듈. 파일 시스템을 보지 않아 능력이 필요 없다. 의존은 허용된 `meta` 하나
 - [0028 test 허용](docs/decisions/0028-allow-test-module.md) — 순수 Cyber 검사 함수. 정본 안내가 `use test`를 가르쳐 연다. 실패는 panic(최상위 지역이 사라진다)
 - [0032 random 허용](docs/decisions/0032-allow-random-module.md) — 계산과 OS 엔트로피만 쓰는 난수 모듈. 의존은 math. 시드 없는 값은 세션 기록으로 재현되지 않는다
 - [0034 numeric 허용](docs/decisions/0034-allow-numeric-module.md) — 수의 배열과 통계. 의존은 math. 네이티브 커널도 메모리 상한과 연료를 받는다. `==`는 마스크라 `a.equal(b)`로 견준다
@@ -49,4 +49,4 @@
 - [초기 요구사항 대조](docs/spec/09-legacy-requirements.md) — 이력, 재검토에서 바꾼 것과 닫은 질문
 - [code mode와 cyber 설계 검토](docs/references/2026-11-15-code-mode-and-cyber-design.md) — 다른 하네스의 code mode 구현(Claude Code 공식 문서, pi 확인, 나머지 전언)과 CodeAct 비교, cyber PR #7 중 우리에게 닿는 것(표준 오류 어휘가 첫째)
 - [fx 검토](docs/references/2026-11-20-fx-agent-review.md) — vercel-labs/fx(Zig 0.17.1, JSON 도구 호출, 모델 검토자 auto)에서 참고할 곳, 배울 방법, 차용 후보 A1~A13과 B1~B7. 받은 것은 ADR 0030
-- [M0 스파이크 검토 결과](docs/spikes/2026-11-14-m0-spikes-review.md) — cyber 0.4.13(비교 회차는 0.4.12): 에이전트가 도는 법, 스파이크별 실측, direct 대 CodeAct, 모델이 틀리는 곳, 안내, 아키텍처 추천
+- [M0 스파이크 검토 결과](docs/spikes/2026-11-14-m0-spikes-review.md) — 에이전트가 도는 법, 스파이크별 실측, direct 대 CodeAct, 모델이 틀리는 곳, 안내, 아키텍처 추천

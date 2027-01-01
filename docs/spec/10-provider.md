@@ -129,7 +129,7 @@ Zig의 내부 종류는 `enum { end_turn, tool_use, max_tokens, refusal, pause_t
 | 인자 조각 스트리밍 | run 도구에 `eager_input_streaming`과 strict 스키마 | 기본으로 조각이 온다 | 스파이크는 쓰지 않았다 |
 
 - 캐시 지점을 쓰는 어댑터는 시스템 프롬프트 끝에 하나, 대화의 마지막 블록에 하나를 두고 마지막 것은 요청마다 옮긴다. 렌더 순서는 tools, system, messages다. 컴팩션의 요약 요청에는 두지 않는다.
-- 자동 캐시가 덮는 몫은 제공자마다 크게 다르다. 스파이크 회차에서 DeepSeek은 95%, OpenRouter의 qwen은 47~48%였다.
+- 자동 캐시가 덮는 몫은 제공자마다 크게 다르다. `948b3d9e` 회차의 CodeAct에서 DeepSeek은 91~92%, OpenRouter의 qwen3.8-flash는 43%, qwen3.8-max는 27%였다.
 - Claude 모델에 보낼 때(Anthropic 형식): 사고는 adaptive이고 강도는 effort로 정한다. budget_tokens, temperature, 응답 프리필, 강제 도구 선택은 모델이 거부한다. 키가 없어 이 저장소에서 돌려 보지 않았다.
 - DeepSeek에서 `"thinking":{"type":"enabled"}`(OpenAI 형식)는 응답을 바꾸지 않았다. 사고가 이미 켜져 있기 때문이다.
 

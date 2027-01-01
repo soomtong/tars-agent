@@ -228,12 +228,12 @@
 | R-NF-SEC-03 | 셸 문자열 파서에 안전 판정을 맡기지 않는다 | | 00, ADR 0007 | 없음 (설계 검토) |
 | R-NF-SEC-04 | 스크립트 하나가 하네스나 기계를 멈추지 않는다 | 스택 기본 8 MiB, 메모리 기본 256 MiB, 스텝 벽시계 기본 120초 | 05 위협 모델, 05 1층, 02 한도 | esc.fuel, esc.wall-clock, esc.recursion, esc.memory |
 | R-NF-SEC-05 | 기록은 기계 밖으로 나가지 않는다. 텔레메트리 없음 | | 07 하지 않는 것 | check.boundary |
-| R-NF-MEM-01 | 하네스 메모리 | 미정. 후보: 유휴 RSS 16 MiB 이하, 실행 중 최대는 유휴 + VM 메모리 상한 256 MiB. 실측: VM 하나 약 2.6 MiB (08). 하네스 전체는 재지 않았다. 지시서 목표 유휴 5 MB (09) | 01 열린 것 4, 08, 09 | measure.memory |
-| R-NF-TIME-01 | 시작 시간 | 미정. 후보: --version 10 ms 이하, 새 세션의 첫 요청 직전까지 100 ms 이하 (네트워크 제외, macOS arm64). 실측: VM 생성과 첫 eval 개당 2~3 ms, 같은 VM의 validate와 eval 각 1~2 ms (08). 하네스 전체는 재지 않았다 | 01 열린 것 4, 08, ADR 0030 결정 8 | measure.startup |
-| R-NF-SIZE-01 | 실행 파일 크기 | 미정. 후보: x86_64-linux-gnu 릴리스 산출물 8 MiB 이하, 커밋 사이 256 KiB 넘게 커지면 경고. 실측: libcyber.a arm64 3.06 MB, x86_64 3.62 MB (검토 3.1, 6절), spike/s2 실행 파일 arm64 3,416,672바이트 | 01 열린 것 4, 검토 문서, ADR 0030 결정 8 | measure.size |
+| R-NF-MEM-01 | 하네스 메모리 | 미정. 후보: 유휴 RSS 16 MiB 이하, 실행 중 최대는 유휴 + VM 메모리 상한 256 MiB. 실측: VM 하나 1301 KiB (08). 하네스 전체는 재지 않았다. 지시서 목표 유휴 5 MB (09) | 01 열린 것 4, 08, 09 | measure.memory |
+| R-NF-TIME-01 | 시작 시간 | 미정. 후보: --version 10 ms 이하, 새 세션의 첫 요청 직전까지 100 ms 이하 (네트워크 제외, macOS arm64). 실측: VM 생성과 첫 eval 개당 2 ms, 같은 VM의 validate와 eval 200회에 각 4~5 ms (08). 하네스 전체는 재지 않았다 | 01 열린 것 4, 08, ADR 0030 결정 8 | measure.startup |
+| R-NF-SIZE-01 | 실행 파일 크기 | 미정. 후보: x86_64-linux-gnu 릴리스 산출물 8 MiB 이하, 커밋 사이 256 KiB 넘게 커지면 경고. 실측: libcyber.a arm64 5,378,416바이트, x86_64 6,338,776바이트 (검토 3.1, 6절), spike/s2의 x86_64-linux-gnu ReleaseSafe 실행 파일은 심볼을 떼고 6,783,808바이트 (검토 6절) | 01 열린 것 4, 검토 문서, ADR 0030 결정 8 | measure.size |
 | R-NF-PORT-01 | aarch64-macos에서 빌드되고 돈다(개발과 평가). 산출물은 x86_64-linux-gnu | | 00 대상 환경, 01 저장소와 배포 | ci.build |
 | R-NF-PORT-02 | 샌드박스만 Linux 전용이고, 없는 환경에서는 auto가 accept-edits로 내려간다 | | 00, 05, ADR 0007 | unit.sandbox.fallback, unit.perm.auto-fallback |
-| R-NF-PORT-03 | tars 게스트(x86_64)의 cyber 기준 빌드는 0.4.14 이상이다(AVX2 str.index 결함) | | 08 M0에서 확인한 것 | ci.linux, chain.agent |
+| R-NF-PORT-03 | tars 게스트(x86_64)에서 cyber 기준 빌드가 돈다 | 게스트에서의 실행은 확인하지 않았다 | 08 M0에서 확인한 것 | ci.linux, chain.agent |
 | R-NF-PORT-04 | 에이전트는 부팅 경로에 들어가지 않는다 | | 00, 05 보호 규칙 | chain.agent, G-M5 |
 | R-NF-LIC-01 | 라이선스는 BSD 3-Clause. GPL 계열 의존 금지, libcyber는 -Dffi=false, glibc는 동적 링크만 | | ADR 0003, deps.md, 05 1층 | check.link |
 | R-NF-DEP-01 | 링크되는 의존은 Zig 표준 라이브러리와 libcyber뿐이다. rg, sh, git은 프로세스로 부른다 | | 00 세 기준, deps.md | check.deps, check.link |

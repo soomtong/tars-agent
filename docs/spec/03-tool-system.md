@@ -34,7 +34,7 @@ fn read(path str) -> !str:
 확인된 사실
 
 - Cyber에는 기본값 매개변수가 없다. `fn f(a int, b int = 2)`는 ``ParseError: Expected `,`.``이고 `#[bind]` 함수도 같다 (08, 검토 문서 3.2).
-- 이름이 같고 매개변수 수가 다른 함수를 한 모듈에 둘 수 있다. `fs.read(path)`와 `fs.read(path, offset, limit)`가 각각 불린다. 구조체 필드에는 기본값을 둘 수 있고 레코드 리터럴로 일부만 채운다(`fs.read(path, {limit: 10})`이면 offset은 필드의 기본값). 둘 다 0.4.15 CLI에서 `use fs 'fs.cy'`로 확인했다(2026-11-20). 호스트 로더가 돌려준 모듈 소스와 세션 VM에서는 확인하지 않았다.
+- 이름이 같고 매개변수 수가 다른 함수를 한 모듈에 둘 수 있다. `fs.read(path)`와 `fs.read(path, offset, limit)`가 각각 불린다. 구조체 필드에는 기본값을 둘 수 있고 레코드 리터럴로 일부만 채운다(`fs.read(path, {limit: 10})`이면 offset은 필드의 기본값). 둘 다 0.5.18 CLI에서 `use fs 'fs.cy'`로 확인했다(2027-01-01). 호스트 로더가 돌려준 모듈 소스와 세션 VM에서는 확인하지 않았다.
 - 바인딩은 `Future[!T]`를 돌려주고 래퍼가 await한다. 승인이 필요 없으면 호스트 함수 안에서 바로 완료해 await가 VM을 빠져나오지 않는다. 물어야 할 때만 미완료 Future가 되고 eval이 CL_AWAIT로 돌아온다 (02 절차 4, ADR 0011, 0016).
 - 스파이크가 완료해 본 것은 `Future[!str]`(fs.read, proc.exec)과 `Future[!void]`(fs.write, 값 없이 완료)다. cyber.h의 cl_future_complete는 값을 "호스트 함수가 돌려주는 모양"으로 복사한다고 하고 int, str, []T의 모양을 적는다. 구조체(`!ExecResult`, `!Stat`, `!HttpResult`)와 `![]str`을 Future로 완료하는 것은 확인하지 않았다.
 - Future의 타입은 cl_find_type(vm, "Future[!str]")처럼 이름으로 찾는다. 호스트 선언이 그 타입을 이름 지은 뒤에만 찾히고 reset 뒤에는 무효다 (08).

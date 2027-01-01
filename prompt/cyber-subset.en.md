@@ -2,7 +2,7 @@
 
 Cyber has a syntax structure very close to Python. Blocks are made by indentation, statements end at a newline, and you use `for`, `while`, `if`, `fn`, `use` and `print` with almost the same feel. But Cyber is statically typed, has value ownership, and has no exceptions. These parts differ, so consult this document when you compose code. Do not guess an unfamiliar construct from Python; check the lists below first.
 
-The reference version is Cyber 0.5.18 of soomtong/cyber (`cyber version` prints a line starting with `Cyber 0.5.18`). The release 0.5.16 still wrote literal pairs as `key=value`. Older Cyber syntax in your training data (`my`, `dyn`, `func`, `throw`, `catch`, `'$(x)'`, `#[generator] fn f()`, the symbol literal `@name`) is wrong. Write `generator fn f()` and `symbol.name`.
+The reference version is Cyber 0.5.18 of soomtong/cyber (`cyber version` prints a line starting with `Cyber 0.5.18`). Older Cyber syntax in your training data (`my`, `dyn`, `func`, `throw`, `catch`, `'$(x)'`, `#[generator] fn f()`, the symbol literal `@name`) is wrong. Write `generator fn f()` and `symbol.name`.
 
 Cyber is still gaining features. This document matches one build and can fall behind a newer one. Before you use or edit this document, check the following.
 
@@ -72,7 +72,7 @@ Semantics:
 - Integers and floats are separate types. An arithmetic operator or a comparison with an int and a float converts the int, on either side, and gives a float: `i * f`, `i / 2.0`. Two ints stay ints: `7 / 2` is `3`. An expression of number literals only takes the type it goes to: `var a float = 7 / 2` is `3.5` and `7 / 2 + 1.0` is `4.5`, but with an int variable in it (`7 / 2 + i / 2`) the ints divide as ints. Write `7.0 / 2` for a float division. A float does not convert back: `i += f` and `var n int = i * f` are errors, write `int(i * f)`. A float always prints with a decimal point: a float with an integer value prints as `5.0`.
 - A function cannot read a local variable of the outer scope. Pass it as a parameter, or declare a global with `global g int = 0`. A global list, str or Map keeps its value between runs, but a panic frees it: declare it again, and the functions that use it.
 - Using a call that returns a value as a statement is an error. To discard the value, write `_ = f()`.
-- A call that returns nothing has no value to name. `xs.sort()` sorts in place: write it as a statement, not `ys := xs.sort()`. Builds after 0.5.18 reject the declaration.
+- A call that returns nothing has no value to name. `xs.sort()` sorts in place: write it as a statement, not `ys := xs.sort()`.
 - A function that returns a value must return on every path. Otherwise: `A path through this function ends without a `return`.`
 - There are no default parameter values and no keyword arguments. Use overloading.
 - `return` is not allowed at top level.

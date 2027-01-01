@@ -6,10 +6,10 @@
 
 | 문서 | 무엇을 | 언제 | 출처 | 결정 |
 |---|---|---|---|---|
-| 2026-11-15-code-mode-and-cyber-design.md | 다른 하네스의 code mode와 CodeAct 비교, cyber 설계 원칙 검토를 CodeAct 관점에서 읽음 | 2026-11-15 | Claude Code 공식 문서 code-mode(2026-11-15에 읽음), pi-mono `c3cc916`, Codex와 OpenCode는 전언(확인하지 않았다), soomtong/cyber `docs/study/11-design-principles-review.md`(PR #7, 지금은 cyber master에 있다) | 없음 (참고) |
+| 2026-11-15-code-mode-and-cyber-design.md | 다른 하네스의 code mode와 CodeAct 비교, cyber 설계 원칙 검토를 CodeAct 관점에서 읽음 | 2026-11-15 | Claude Code 공식 문서 code-mode(2026-11-15에 읽음), pi-mono `c3cc916`, Codex와 OpenCode는 전언(확인하지 않았다), soomtong/cyber `docs/study/11-design-principles-review.md`(PR #7) | 없음 (참고) |
 | (검토 문서 없음) pi 하네스 | agent, codemode, coding-agent, durable 패키지 | 2026-11-15 | badlogic/pi-mono `c3cc916` | ADR 0021 |
 | 2026-11-20-fx-agent-review.md | Zig 0.17.1 코딩 에이전트 fx의 루프, 세션, 프로토콜, 시험 방법 | 2026-11-20 | vercel-labs/fx `5960bc93d` (로컬 `~/Repository/_study/fx-agent`) | ADR 0030 |
-| ../spikes/2026-11-14-m0-spikes-review.md | M0 스파이크 1~3, direct 대 CodeAct 비교 회차, 안내 문서 | 2026-11-14 시작, 기준 빌드 회차 2026-11-18 | soomtong/cyber 0.5.18 (`91499938`). 비교 회차는 0.4.12 (`67a2735c`), 0.4.15, 0.4.16, 0.4.18, 0.5.16-DEV (`948b3d9e`) | ADR 0017 (추천), 0019, 0023~0028 |
+| ../spikes/2026-11-14-m0-spikes-review.md | M0 스파이크 1~3, direct 대 CodeAct 비교 회차, 안내 문서 | 2026-11-14 시작, 비교 회차 2026-12-27 | soomtong/cyber 0.5.18 (`91499938`). 비교 회차는 0.5.16-DEV (`948b3d9e`) | ADR 0017 (추천), 0019, 0023~0028 |
 | ../spec/09-legacy-requirements.md | 초기 요구사항 지시서(tars-linux 내장 에이전트 시스템) 대조 | 재검토 2026-11-10 | 지시서, cyber의 `project_tars_agent_runtime_review.md` (2026-11-01) | ADR 0004~0010. 항목별 반영은 09의 표 |
 
 ## 2. 읽는 법
@@ -112,8 +112,8 @@ ADR 0017의 "본체에 대한 추천" 열 개는 9절의 1, 2, 3과 4, 5와 6, 7
 |---|---|---|---|---|
 | SX1 | `!str`을 풀지 않고 출력하는 오류를 능력의 모양이나 안내로 줄인다 (5.1) | 추적 없음 | | HANDOFF의 사용자 결정 목록에만 있다. 명세와 TODO에 없다 |
 | SX2 | 평가 과제의 문장은 뜻이 하나가 되게 쓴다 (5절) | 채택 | 13 과제 | |
-| SX3 | 고치는 법을 말하지 않는 문구가 되풀이되면 cyber에 요청서 (5.1) | 채택 | 13 채점과 기록, docs/requests | 열린 요청 하나 |
-| SX4 | 연 모듈을 쓰게 하려면 안내에 예제를 넣는다 (5.3, 7절) | 다시 봄 | TODO C1, C2 게이트, TODO E | 넣을 모듈과 크기는 사용자가 정한다 |
+| SX3 | 고치는 법을 말하지 않는 문구가 되풀이되면 cyber에 요청서 (5.1) | 채택 | 13 채점과 기록, docs/requests | 열린 요청은 없다 |
+| SX4 | 연 모듈을 쓰게 하려면 안내에 예제를 넣는다 (7절) | 다시 봄 | TODO C1, C2 게이트, TODO E | 넣을 모듈과 크기는 사용자가 정한다 |
 | SX5 | 안내 크기와 4,000토큰 목표 (8절) | 다시 봄 | TODO M0 안내 줄, ADR 0031 정하지 않은 것 | 사용자 결정 |
 
 ## 8. pi 하네스 (ADR 0021)
@@ -147,12 +147,12 @@ P11~P17의 반영된 곳은 ADR 0021 버린 대안이다.
 | C1 | 실행 전에 스크립트 전체를 보고 위험한 것을 거절하는 단계를 둘지 (1.4) | 추적 없음 | | 05의 "스크립트 단위 사전 승인은 후속"은 승인 횟수를 줄이는 UX이고 다른 것이다 |
 | C2 | 내장 런타임의 값은 평가가 판정한다 (1.5) | 다시 봄 | TODO E, 13 판정 | |
 | C3 | 능력 표의 오류 어휘를 cyber의 표준 오류 집합과 함께 정한다 (2.3) | 추적 없음 | | TODO M1 caps 줄에 없다 |
-| C4 | cyber 검토 문서 1.7 결정 1에 tars-agent의 근거를 요청서로 보낸다 (2.3) | 추적 없음 | | docs/requests에 없다 |
+| C4 | cyber 검토 문서 1.7 결정 1(표준 오류 이름을 언제 넣을지)에 tars-agent의 근거를 요청서로 보낸다 | 추적 없음 | | cyber에 `os.Error`가 있어 보낼 근거가 필요 없다. 줄을 닫을지는 사용자가 정한다 |
 | C5 | 평가에서 `move`와 빌림 관련 컴파일 오류의 빈도를 센다 (2.3) | 추적 없음 | | 13은 컴파일 오류를 첫 줄로 나누지만 이 빈도를 따로 적지 않는다 |
 | C6 | OOM은 panic, VM 재사용 (2.2의 1.3.3) | 채택 | 08 확인된 사실(할당 실패, 상한) | 이미 같음 |
 | C7 | `Slice` 값 의미 (2.2의 2.4 B) | 버림 | | 기준 빌드에서 크기를 바꾸는 메서드가 제자리라 해당하지 않는다 |
 
-2.2의 나머지(1.4 B, C, D, 2.4 C, D, E)는 cyber가 정할 일이다. tars-agent 쪽 일은 C5의 빈도로 근거를 대는 것이다.
+2.2의 나머지(1.4 B, C, D)는 cyber가 정할 일이다. tars-agent 쪽 일은 C5의 빈도를 세는 것이다.
 
 ## 10. 상태별 수
 
