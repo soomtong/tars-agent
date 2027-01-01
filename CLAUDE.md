@@ -36,7 +36,7 @@
 
 ## 커밋
 
-의미 있는 변경은 묻지 않고 커밋하고 push한다 (docs/decisions/0018-commit-delegation.md).
+의미 있는 변경은 묻지 않고 커밋하고 push한다 (docs/decisions/0018-commit-delegation.md). push하기 전에 반드시 원격(origin, upstream)을 받아 들어온 커밋을 확인하고 rebase한다. 충돌은 push 전에 해결한다.
 
 ## 참고
 
