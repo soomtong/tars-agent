@@ -6,10 +6,9 @@
 
 - DeepSeek Harness(DSH)가 제공하는 기능은 많은 부분을 차용해도 좋다. 검토는 references/2027-01-01-dsh-review.md (D1~D13).
 
-## 지금의 생각 (결정 아님)
+## 모델
 
-- 사용자가 생각하는 모델은 GPT-6.3 Astra와 DeepSeek Flash 최신이다. 비용 때문에 다른 모델은 보지 않고 DeepSeek을 가장 먼저 쓸 것 같다.
-- ADR 0014(개발은 DeepSeek, 평가에 Qwen)는 그대로다. 바꾸면 여기와 13을 고친다.
+0037에서 정한다.
 
 ## 근거
 
